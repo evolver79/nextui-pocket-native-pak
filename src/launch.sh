@@ -108,6 +108,8 @@ clean_log() { # <file>
 # own log, whose last "exit status" line is there only when it wasn't 0
 report() { # <what> <its log>
 	status="$(sed -n 's/^exit status //p' "$2" | tail -n 1)"
+	# the line is engine/run's, so without one that was killed nothing is known
+	[ -z "$status" ] && [ "$ended" != 0 ] && status="unknown"
 	case "$status" in
 		"") meaning="" status=0 ;;
 		126|127) meaning=", could not be started" ;;
@@ -190,13 +192,15 @@ if [ ! -f "$ROOT/engine/run" ]; then
 fi
 
 # engine/run needs bash, by that name: the system's, this pak's or the
-# PortMaster pak's, the first that runs
-if ! bash -c 'exit 0'; then
+# PortMaster pak's, the first that is one. TrimUI's /bin/bash is BusyBox's sh,
+# which stops at engine/migrate's shopt
+is_bash() { "$1" -c '[ -n "$BASH_VERSION" ]'; }
+if ! is_bash bash; then
 	found=""
 	for dir in "$PAK_DIR/bin" "$SDCARD_PATH/Emus/$PLATFORM/PORTS.pak/bin"; do
 		[ -f "$dir/bash" ] || continue
 		chmod +x "$dir/bash" 2>/dev/null
-		"$dir/bash" -c 'exit 0' || { echo "does not run: $dir/bash"; continue; }
+		is_bash "$dir/bash" || { echo "does not run: $dir/bash"; continue; }
 		# only bash goes on PATH, not the rest of that folder
 		ln -sf "$dir/bash" "$TMP/bin/bash"
 		export PATH="$TMP/bin:$PATH"
@@ -231,7 +235,8 @@ touch "$STARTED"
 watch_engine $$ &
 watcher=$!
 bash "$ROOT/engine/run" manage
-echo "engine/run ended with $?"
+ended=$?
+echo "engine/run ended with $ended"
 kill "$watcher" 2>/dev/null
 watcher=""
 

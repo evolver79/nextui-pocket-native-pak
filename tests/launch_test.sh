@@ -61,6 +61,15 @@ launch h700 PATH="$work/nobash" || true
 [ -L "$links/bin/bash" ] && echo "ok   the pak's bash is used when the system has none" || { echo "FAIL pak bash"; failed=1; }
 ok "a missing system bash is in the log" "pak/bin/bash, " "$log"
 
+# TrimUI's /bin/bash is BusyBox's sh by that name
+card tg5040; mkdir -p "$work/fakebash"; printf '#!/bin/sh\nunset BASH_VERSION\nexec env -u BASH_VERSION "%s" "$@"\n' "$(command -v dash || command -v sh)" > "$work/fakebash/bash"; chmod +x "$work/fakebash/bash"
+printf '#!/bin/sh\nexec %s "$@"\n' "$(command -v bash)" > "$pak/bin/bash"; chmod +x "$pak/bin/bash"
+if "$work/fakebash/bash" -c '[ -z "$BASH_VERSION" ]'; then
+	launch tg5040 PATH="$work/fakebash:$PATH"
+	ok "a bash that is really sh is passed over" "pak/bin/bash, " "$log"
+	ok "and the app starts" "app exit status: 0" "$log"
+fi
+
 # engine/run ends with 0 whatever happens, so the log has to say it
 card tg5040; mkdir -p "$sd/logs"; echo "the run before" > "$log"
 mkdir -p "$root/saves/old"; echo "exit status 134" > "$root/saves/old/log.txt"; touch -t 202001010000 "$root/saves/old/log.txt"
@@ -104,6 +113,9 @@ EOS
 	ok "an engine left running is stopped" "left running by the engine, sent KILL" "$log"
 	ok "the CPU and GPU speeds are put back" "power normal" "$log"
 	ok "an app that never wrote a log is told" "wrote no log" "$log"
+	sed -i.bak 's/^kill/mkdir -p "$(dirname "$0")\/..\/config\/manage"; echo hi > "$(dirname "$0")\/..\/config\/manage\/log.txt"; kill/' "$root/engine/run"
+	launch tg5040
+	ok "how an app ended isn't guessed" "app exit status: unknown" "$log"
 	ok "free memory is logged" "memory, MB: MemTotal:" "$log"
 	if grep -qlF "$root/engine/" /proc/[0-9]*/cmdline 2>/dev/null && pgrep -f "^$root/engine/" >/dev/null; then echo "FAIL engine left running"; failed=1; else echo "ok   and is gone"; fi
 fi
