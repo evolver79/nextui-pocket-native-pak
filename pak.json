@@ -1,0 +1,10 @@
+{
+  "name": "Pocket Native",
+  "version": "v0.1.0-alpha.1",
+  "type": "TOOL",
+  "description": "Launcher for Pocket Native, which plays recompiled 3DS games you dumped yourself. Pocket Native is installed separately.",
+  "author": "TODO",
+  "repo_url": "https://github.com/TODO/pocket-native-nextui",
+  "release_filename": "Pocket.Native.pak.zip",
+  "platforms": ["tg5040", "h700"]
+}
