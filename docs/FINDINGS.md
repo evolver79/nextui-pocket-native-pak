@@ -1,6 +1,6 @@
 # Findings
 
-From reading source on 2026-12-28: Pocket Native 0.7.5 and NextUI at the commits in `versions.env`. Nothing here was measured on hardware by us.
+From reading source on 2026-12-28: Pocket Native 0.7.5 and NextUI at the commits in `versions.env`. Measured on hardware by us: only the section on the Brick.
 
 Checked again the same day for M1, against both repos (the pins are their newest commits), the Pocket Native 0.7.5 handheld zip and the NextUI 6.15.0 base zip. What changed then is marked **(corrected)** or **(new)**.
 
@@ -27,6 +27,15 @@ Checked again the same day for M1, against both repos (the pins are their newest
 - tg5040 runs on TrimUI's stock firmware, libraries in `/usr/trimui/lib`.
 - h700 runs on Anbernic's stock OS (or StockMod): Mali through fbdev, the SD card at `/mnt/sdcard`, with `/mnt/SDCARD` as a link or bind mount. NextUI exports the EGL/GLES paths it found as `SDL_VIDEO_EGL_DRIVER` and `SDL_VIDEO_GL_DRIVER`; the pak links them under the names Pocket Native looks for, in case the stock OS also has Mesa's. NextUI's own `lib` folders hold no EGL, GLES or ncurses.
 - H700 cards are mounted as vfat, so no file over 4 GB. **(new)** FAT keeps times to 2 seconds, rounded down: compare a file's time only with another on the card.
+
+## TrimUI Brick, measured 2026-12-28
+Firmware 1.0.6, kernel 4.9.191, NextUI 6.15.0 (20261013-0), Pocket Native 0.7.5.
+- `/bin/bash` is a link to BusyBox: it answers to `bash -c` but has no `shopt`, which `engine/migrate` needs. The pak asks for `$BASH_VERSION` and uses its own bash 5.2, which runs. Likely also why upstream's launchers fail from TrimUI's own game list (issue 164); not checked.
+- glibc 2.33, `libncurses.so.5`, `libasound.so.2` and `libgcc_s.so.1` are there. EGL and GLES are PowerVR's in `/usr/lib`, GE8300, OpenGL ES 3.2.
+- `/dev/dri/card0` exists but `libdrm.so.2` doesn't, so the engine goes to `/dev/fb0`, 1024x768, right way up. With the null window EGL loads `libpvrNULL_WSEGL.so`.
+- The pad is `TRIMUI Player1` on `event3`. 974 MB memory, about 735 available with the app open, no swap.
+- No `/sys/class/devfreq`: the engine's GPU speed settings do nothing here.
+- The card is exFAT.
 
 ## Bundled bash
 - minui-bash 1.0.0, built for tg5040, GPLv3. Needs `libncurses.so.5`, which may be missing on H700. The pak tries the system's bash first. Its glibc need is 2.25.

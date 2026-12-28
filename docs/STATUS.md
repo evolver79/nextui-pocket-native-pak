@@ -8,12 +8,15 @@
 - a card that can't be written is told apart from other failures (that log is only in `/tmp/pocket-native/log.txt`)
 - the same tests under BusyBox (Alpine) and bash 3.2, and a run from a real FAT filesystem. Not yet run on macOS itself
 
+## Verified on a TrimUI Brick (2026-12-28, over SSH, details in FINDINGS)
+- the app opens from NextUI, picture right way up, R1 and B work (events sent to the pad's device, not pressed by hand)
+- B goes back to a working NextUI, and so does killing the app or `engine/run`; the log tells which
+
 ## Unknown until tested on a device
-- [ ] Brick: picture, buttons, sound, clean return to NextUI
+- [ ] Brick: adding and playing a game, sound, buttons by hand
 - [ ] H700 (RG35XX SP): the same, plus which bash and EGL are used
 - [ ] shader preparation finishes without running out of memory
 - [ ] volume and brightness in a game, and whether letting go of MENU after changing brightness also opens the game menu
-- [ ] whether TrimUI's stock firmware has a bash, else whether the pak's runs there
 - [ ] the picture's direction on panels mounted sideways (RG28XX)
 - [ ] power button and lid in a game
 - [ ] games over 4 GB, and building games on the device
