@@ -4,11 +4,21 @@ permissions:
   contents: read
 jobs:
   check:
-    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - run: sh scripts/check.sh
       - uses: actions/upload-artifact@v4
+        if: matrix.os == 'ubuntu-latest'
         with:
           name: paks
           path: dist/*.zip
+  # the devices' shell and tools
+  busybox:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker run --rm -v "$PWD:/src:ro" alpine sh -c 'apk add -q bash curl zip shellcheck && cp -R /src /w && cd /w && sh scripts/check.sh'

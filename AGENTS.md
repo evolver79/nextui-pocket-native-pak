@@ -9,7 +9,7 @@ A NextUI tool pak that launches [Pocket Native](https://github.com/whovian64/poc
 ## Read first
 - `docs/FINDINGS.md`: what is known about both codebases, with file references.
 - `docs/STATUS.md`: verified, assumed, unknown, and the roadmap. Update it when something changes state.
-- `docs/DEVICE_TEST.md`: what a human runs on hardware.
+- `docs/DEVICE_TEST.md`: what a human runs on hardware. `docs/TEST_REQUESTS.md`: the same as messages to send.
 
 ## Rules
 - `src/launch.sh` is POSIX `sh` for BusyBox: no bashisms, no GNU-only flags.
@@ -20,4 +20,5 @@ A NextUI tool pak that launches [Pocket Native](https://github.com/whovian64/poc
 - Do not bundle Pocket Native's engine without a decision from the owner.
 - Pin and checksum every downloaded binary in `versions.env`.
 - Engine bugs go upstream; do not patch around them here without noting it in `docs/STATUS.md`.
-- Parallel worktrees: the tests share `/tmp/pocket-native`, so do not run two test runs at the same time.
+- The pak's log gets posted in public: no network names, addresses, Bluetooth device names or raw `dmesg` in it.
+- The tests keep everything in a folder of their own, so worktrees can run them at the same time.
