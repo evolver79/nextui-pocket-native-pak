@@ -127,8 +127,27 @@ report() { # <what> <its log>
 	fi | sed 's/^/  | /'
 }
 
+# the game, or the app's shader building, but not the app itself, which
+# engine/run goes back to
+stop_game() {
+	for f in /proc/[0-9]*/comm; do
+		{ read -r name < "$f"; } 2>/dev/null || continue
+		[ "$name" = pocket-native ] || continue
+		case "$(tr '\0' ' ' < "${f%comm}cmdline" 2>/dev/null)" in
+			*" --manage "*) ;;
+			*"$ROOT/engine/pocket-native "*) f="${f#/proc/}"; kill -KILL "${f%/comm}" 2>/dev/null && return 0 ;;
+		esac
+	done
+	return 1
+}
+
+# below this many MB left the game is stopped. A Brick locked up with 168 MB
+# left and falling some 65 a second, and played on, with hitches, at 51
+MEM_STOP=64
+
 # in the background: which graphics libraries the engine has loaded, and memory
-# as it goes down. Written to the card early on, as a hang ends in a power off
+# as it goes down. Written to the card early on, as a hang ends in a power off.
+# Stops the game before the whole device locks up for want of memory
 watch_engine() { # <this shell's pid>
 	loaded="" lowest="" tick=0
 	while kill -0 "$1" 2>/dev/null; do
@@ -142,12 +161,17 @@ watch_engine() { # <this shell's pid>
 			done
 		fi
 		mem="$(mem_available)"
+		if [ -n "$mem" ] && [ "$mem" -lt "$MEM_STOP" ] && stop_game; then
+			echo "stopped the game: only $mem MB of memory left"
+			sync
+			sleep 3
+		fi
 		if [ -n "$mem" ] && { [ -z "$lowest" ] || [ "$mem" -lt $((lowest - 50)) ]; }; then
 			lowest="$mem"
 			echo "memory available: $mem MB"
 		fi
 		case $tick in 2|8|20) sync ;; esac
-		if [ $tick -le 20 ]; then sleep 1; else sleep 10; fi >/dev/null 2>&1
+		sleep 1 >/dev/null 2>&1
 	done
 }
 
@@ -218,6 +242,9 @@ case "$PLATFORM" in
 		export ZAKURO_FBDEV_NULL_WINDOW=1
 		# larger menu text, in engines that have it; the others ignore this
 		export ZAKURO_LARGE_TEXT=1
+		# PowerVR's driver keeps much of what each shader took: keep fewer. The
+		# engine does so by itself only on Panfrost
+		export ZAKURO_LOW_RAM=1
 		;;
 	h700)
 		# the same EGL and GLES libraries NextUI's own SDL uses, under the

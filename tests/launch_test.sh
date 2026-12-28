@@ -29,7 +29,7 @@ card() { # <platform>
 	# the app asks for a game once (status 4 and a "next" file), then quits
 	cat > "$root/engine/pocket-native" <<EOS
 #!/bin/sh
-echo "arg=\$1 null=\$ZAKURO_FBDEV_NULL_WINDOW ld=\$LD_LIBRARY_PATH"
+echo "arg=\$1 null=\$ZAKURO_FBDEV_NULL_WINDOW low=\$ZAKURO_LOW_RAM ld=\$LD_LIBRARY_PATH"
 if [ "\$1" = --manage ] && [ ! -f "$sd/once" ]; then touch "$sd/once"; echo $id > next; exit 4; fi
 EOS
 	chmod +x "$root/engine/pocket-native"
@@ -41,6 +41,7 @@ launch() { env PLATFORM="$1" DEVICE=test SDCARD_PATH="$sd" LOGS_PATH="$sd/logs" 
 card tg5040; launch tg5040
 ok "tg5040: the game the app picked starts" "roms/$id.3ds" "$game"
 ok "tg5040: null window for PowerVR" "null=1" "$game"
+ok "tg5040: fewer shaders kept" "low=1" "$game"
 ok "tg5040: back to the app and a clean end" "ended with 0" "$log"
 
 card h700; launch h700
@@ -118,6 +119,33 @@ EOS
 	ok "how an app ended isn't guessed" "app exit status: unknown" "$log"
 	ok "free memory is logged" "memory, MB: MemTotal:" "$log"
 	if grep -qlF "$root/engine/" /proc/[0-9]*/cmdline 2>/dev/null && pgrep -f "^$root/engine/" >/dev/null; then echo "FAIL engine left running"; failed=1; else echo "ok   and is gone"; fi
+fi
+
+# memory running out: the game is stopped, not the app
+if [ -d /proc/self ]; then
+	for left in 40 400; do
+		card tg5040
+		printf 'MemTotal: 996000 kB\nMemFree: 1000 kB\nMemAvailable: %s kB\n' $((left * 1024)) > "$work/meminfo"
+		sed -i.bak "s#< /proc/meminfo#< '$work/meminfo'#" "$pak/launch.sh"
+		cat > "$root/engine/pocket-native" <<EOS
+#!/bin/sh
+if [ "\$1" = --manage ]; then
+	[ ! -f "$sd/once" ] || { echo "back in the app"; exit 0; }
+	touch "$sd/once"; sleep 2; echo $id > next; exit 4
+fi
+i=0; while [ \$i -lt 5 ]; do sleep 1; i=\$((i + 1)); done; echo "played on"
+EOS
+		launch tg5040
+		if [ $left = 40 ]; then
+			ok "short of memory, the game is stopped" "stopped the game: only 40 MB" "$log"
+			no "and doesn't go on" "played on" "$game"
+			ok "the log says it was killed" "game $id exit status: 137" "$log"
+		else
+			no "with enough memory it isn't" "stopped the game" "$log"
+			ok "and plays on" "played on" "$game"
+		fi
+		ok "the app is left alone ($left MB)" "back in the app" "$root/config/manage/log.txt"
+	done
 fi
 
 # a card that can't be written: exec with a failed redirection would end the
