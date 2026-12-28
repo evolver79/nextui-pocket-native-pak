@@ -28,5 +28,4 @@
 4. **M4, released:** README with screenshots, CI release on tag, Pak Store submission, a note upstream so NextUI gets on their list.
 
 ## Decisions for the owner
-- repo name and author in `pak.json`, licence for this repo's own code
 - ask upstream before calling it official, or before bundling or downloading their engine

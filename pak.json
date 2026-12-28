@@ -1,10 +1,20 @@
 {
   "name": "Pocket Native",
-  "version": "v0.1.0-alpha.1",
+  "version": "v0.1.0",
   "type": "TOOL",
-  "description": "Launcher for Pocket Native, which plays recompiled 3DS games you dumped yourself. Pocket Native is installed separately.",
-  "author": "TODO",
-  "repo_url": "https://github.com/TODO/pocket-native-nextui",
+  "description": "Opens Pocket Native, which plays recompiled 3DS games you dumped yourself, on the TrimUI Brick, Smart Pro (tg5040) and Anbernic RGxx H700 handhelds (h700). Pocket Native is installed separately. Unofficial: not affiliated with Pocket Native.",
+  "author": "evolver79",
+  "repo_url": "https://github.com/evolver79/nextui-pocket-native-pak",
   "release_filename": "Pocket.Native.pak.zip",
-  "platforms": ["tg5040", "h700"]
+  "changelog": {
+    "v0.1.0": "First version."
+  },
+  "platforms": [
+    "tg5040",
+    "h700"
+  ],
+  "screenshots": [
+    "docs/screens/add-games.png",
+    "docs/screens/settings.png"
+  ]
 }

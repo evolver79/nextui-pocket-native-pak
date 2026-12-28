@@ -22,3 +22,4 @@ A NextUI tool pak that launches [Pocket Native](https://github.com/whovian64/poc
 - Engine bugs go upstream; do not patch around them here without noting it in `docs/STATUS.md`.
 - The pak's log gets posted in public: no network names, addresses, Bluetooth device names or raw `dmesg` in it.
 - The tests keep everything in a folder of their own, so worktrees can run them at the same time.
+- Same conventions as evolver79's other NextUI paks: commits as evolver79 with the noreply address, no Co-Authored-By lines, versions `vX.Y.Z` with single digits, released with `pak-release`, which uses `package.sh`.
