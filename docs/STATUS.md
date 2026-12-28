@@ -3,12 +3,18 @@
 ## Verified (stand-in engine on x86 Linux)
 - pak -> `engine/run` -> app -> game -> app -> clean exit, for both platforms
 - the right variables per platform, a missing engine explained, fallback to the pak's bash
+- the log tells how the app and each game ended, though `engine/run` always ends with 0
+- after a killed `engine/run`: what it left running is stopped, CPU and GPU speeds are put back
+- a card that can't be written is told apart from other failures (that log is only in `/tmp/pocket-native/log.txt`)
+- the same tests under BusyBox (Alpine) and bash 3.2, and a run from a real FAT filesystem. Not yet run on macOS itself
 
 ## Unknown until tested on a device
 - [ ] Brick: picture, buttons, sound, clean return to NextUI
 - [ ] H700 (RG35XX SP): the same, plus which bash and EGL are used
 - [ ] shader preparation finishes without running out of memory
-- [ ] volume and brightness in a game
+- [ ] volume and brightness in a game, and whether letting go of MENU after changing brightness also opens the game menu
+- [ ] whether TrimUI's stock firmware has a bash, else whether the pak's runs there
+- [ ] the picture's direction on panels mounted sideways (RG28XX)
 - [ ] power button and lid in a game
 - [ ] games over 4 GB, and building games on the device
 

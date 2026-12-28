@@ -2,28 +2,34 @@
 
 From reading source on 2026-12-28: Pocket Native 0.7.5 and NextUI at the commits in `versions.env`. Nothing here was measured on hardware by us.
 
+Checked again the same day for M1, against both repos (the pins are their newest commits), the Pocket Native 0.7.5 handheld zip and the NextUI 6.15.0 base zip. What changed then is marked **(corrected)** or **(new)**.
+
 ## Pocket Native
 - `scripts/device/run.sh` becomes `engine/run`. `engine/run manage` opens the app, which starts games and comes back. It needs `bash`, also by name for the `migrate` script it calls.
 - Exit status 4 plus a `next` file means "start this title". Status 3 means "start again".
+- **(corrected)** That is the status of the `pocket-native` binary. `engine/run` itself always ends with 0, also when the app crashed or never started. A failure is only seen as an `exit status N` line in the app's or game's `log.txt`, followed by lines from `dmesg`.
+- **(new)** `engine/migrate` runs at every start. When `Pocket Native` has no built games and no saves, it looks for another Pocket Native folder with games on the card (`3ds`, `n3ds`, `ports` or any folder in the root) and moves the engine there. Our pak then says "Missing" at the next start. Only for cards that already had one.
+- **(new)** With the app in the card's root, it looks for games to add in the root itself, in `Pocket Native` and in `Pocket Native/roms`, not in subfolders. `.3ds`, `.cci`, `.cia`, `.cxi`, and `aes_keys.txt` beside them.
+- **(new)** The engine's logs can hold personal data: names of input devices (Bluetooth ones too) when it finds no pad, MAC addresses once local wireless is on, and raw `dmesg` after a crash. Our own log leaves these out.
 - Folder layout is fixed: `Pocket Native/{engine,games,roms,saves,config,...}`. The root may be anywhere.
-- Display: `ZAKURO_KMS=1` tries `/dev/dri/card0`, then falls back to `/dev/fb0` (`engine/gpu/src/raster/gles/display.rs`, `new_fbdev`). It loads `libEGL.so.1` before `libEGL.so`, likewise `libGLESv2.so.2`.
-- PowerVR: `ZAKURO_FBDEV_NULL_WINDOW` gives EGL no window. A code comment says the TrimUI Smart Pro's driver faults on Mali's window. Nothing upstream sets the variable, so the pak does.
+- Display: `ZAKURO_KMS=1` tries `/dev/dri/card0`, then falls back to `/dev/fb0` (`engine/gpu/src/raster/gles/display.rs`, `new_fbdev`). It loads `libEGL.so.1` before `libEGL.so`, likewise `libGLESv2.so.2`. In the log, `the screens go through /dev/fb0` and `drawing with OpenGL ES on ...` mean the picture started.
+- PowerVR: `ZAKURO_FBDEV_NULL_WINDOW` gives EGL no window. A code comment says the TrimUI Smart Pro's driver faults on Mali's window. Nothing upstream sets the variable, so the pak does. **(new)** Without it the engine tries Mali's window first and goes to none only if EGL answers `BAD_NATIVE_WINDOW`, so a driver that faults instead still needs it.
 - Input (`frontend/src/input.rs`): evdev, read directly. `TRIMUI Player*` uses the Miyoo mapping; `ANBERNIC-keys` uses the H700 mapping. MENU becomes FN (316 on TrimUI, 312 on H700).
-- Controls: FN tap = menu, FN + Start = quit, FN + Select = D-pad mode, L3 acts as FN.
-- `engine/power` changes CPU/GPU governors and restores them afterwards.
-- Built on Ubuntu 18.04, so it needs an old glibc only (2.27 or lower).
-- TrimUI stock firmware is listed upstream as played by testers. New Super Mario Bros. 2 at 30 fps is the only game listed for the Brick. Anbernic H700 is listed with Knulli, muOS and ROCKNIX, not the stock OS.
+- Controls: FN tap or L3 + R2 = menu, FN + Start = quit a game, FN + Select = D-pad mode. **(corrected)** L3 stands in for FN in the combinations, not for the tap. In the app itself, B quits.
+- `engine/power` changes CPU/GPU governors and the GPU's lowest speed, and restores them afterwards from `/tmp/pocket-native-governors`. **(new)** Not if `engine/run` is killed, so the pak runs `power normal` too; it does nothing when nothing was changed.
+- Needs glibc 2.27 at most (read from the 0.7.5 binaries), plus `libgcc_s.so.1`. `libasound.so.2` is loaded while running, and without it there is no sound.
+- TrimUI stock firmware is listed upstream as played by testers. New Super Mario Bros. 2 at 30 fps is the only game listed for the Brick, and the maintainer has no Brick. PowerVR's shader compiler can crash; since 0.7.0 the engine remembers the shader, so a game may crash once or twice before it stays up (upstream issue 156). Anbernic H700 is listed with Knulli, muOS and ROCKNIX, not the stock OS.
 
 ## NextUI
 - A tool pak is `Tools/<platform>/<Name>.pak/launch.sh`. It inherits `PLATFORM`, `DEVICE`, `SDCARD_PATH`, `LOGS_PATH`, `USERDATA_PATH`, `LD_LIBRARY_PATH`.
-- Paks start with the `performance` governor; NextUI resets it afterwards.
-- `keymon.elf` keeps running, so volume and brightness (MENU + volume) should work in a pak. We found no power-button handling there: assume no sleep. The PortMaster pak uses `minui-power-control` for that.
+- Paks start with the `performance` governor; NextUI resets it afterwards. **(corrected)** On `h700` it resets the GPU's lowest speed too, on `tg5040` only the CPU.
+- `keymon.elf` keeps running, so volume and brightness (MENU + volume) should work in a pak. There is no power-button handling there, it is in `nextui.elf` and `minarch.elf`, and on h700 NextUI tells logind to ignore the button: assume no sleep. The PortMaster pak uses `minui-power-control` for that.
 - tg5040 runs on TrimUI's stock firmware, libraries in `/usr/trimui/lib`.
-- h700 runs on Anbernic's stock OS (or StockMod): Mali through fbdev, the SD card at `/mnt/sdcard`, with `/mnt/SDCARD` as a link or bind mount. NextUI exports the EGL/GLES paths it found as `SDL_VIDEO_EGL_DRIVER` and `SDL_VIDEO_GL_DRIVER`; the pak links them under the names Pocket Native looks for, in case the stock OS also has Mesa's.
-- H700 cards are mounted as vfat, so no file over 4 GB.
+- h700 runs on Anbernic's stock OS (or StockMod): Mali through fbdev, the SD card at `/mnt/sdcard`, with `/mnt/SDCARD` as a link or bind mount. NextUI exports the EGL/GLES paths it found as `SDL_VIDEO_EGL_DRIVER` and `SDL_VIDEO_GL_DRIVER`; the pak links them under the names Pocket Native looks for, in case the stock OS also has Mesa's. NextUI's own `lib` folders hold no EGL, GLES or ncurses.
+- H700 cards are mounted as vfat, so no file over 4 GB. **(new)** FAT keeps times to 2 seconds, rounded down: compare a file's time only with another on the card.
 
 ## Bundled bash
-- minui-bash 1.0.0, built for tg5040, GPLv3. Needs `libncurses.so.5`, which may be missing on H700. The pak tries the system's bash first.
+- minui-bash 1.0.0, built for tg5040, GPLv3. Needs `libncurses.so.5`, which may be missing on H700. The pak tries the system's bash first. Its glibc need is 2.25.
 
 ## Pak Store
 - Needs `pak.json`, a release tag equal to its `version`, and a zip with the pak's own files at the root. The schema is in the [nextui-pak-store README](https://github.com/LoveRetro/nextui-pak-store).
