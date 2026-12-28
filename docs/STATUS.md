@@ -12,6 +12,14 @@
 - the app opens from NextUI, picture right way up, R1 and B work (events sent to the pad's device, not pressed by hand)
 - B goes back to a working NextUI, and so does killing the app or `engine/run`; the log tells which
 
+## Larger menu text (engine patch, not in upstream or in the pak)
+The engine draws its menus at 640x480 with small bitmap text and stretches that to the Brick's 1024x768. No setting changes it.
+`patches/large-text.patch` (for Pocket Native 0.7.5, d16a3f8) adds a larger, sharper font, on only with `ZAKURO_LARGE_TEXT=1`.
+The pak sets that on `tg5040`; the official engine ignores it. The keyboard and touch screens keep the small text.
+- the engine's frontend tests pass with it on and off
+- seen on a Brick: the Add games screen. The other screens only as pictures drawn on a PC, not in a game
+- a patched engine is on the owner's Brick only. Not offered upstream yet
+
 ## Unknown until tested on a device
 - [ ] Brick: adding and playing a game, sound, buttons by hand
 - [ ] H700 (RG35XX SP): the same, plus which bash and EGL are used
@@ -29,3 +37,4 @@
 
 ## Decisions for the owner
 - ask upstream before calling it official, or before bundling or downloading their engine
+- offer the larger-text patch upstream, or leave it as a private patch

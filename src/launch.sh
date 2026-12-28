@@ -216,6 +216,8 @@ case "$PLATFORM" in
 	tg5040)
 		# PowerVR takes no window for the framebuffer and can fault on Mali's
 		export ZAKURO_FBDEV_NULL_WINDOW=1
+		# larger menu text, in engines that have it; the others ignore this
+		export ZAKURO_LARGE_TEXT=1
 		;;
 	h700)
 		# the same EGL and GLES libraries NextUI's own SDL uses, under the
