@@ -38,7 +38,11 @@ EOS
 }
 launch() { env PLATFORM="$1" DEVICE=test SDCARD_PATH="$sd" LOGS_PATH="$sd/logs" SDL_VIDEO_EGL_DRIVER="$sd/libEGL.so" SDL_VIDEO_GL_DRIVER="$sd/libGLESv2.so" LD_LIBRARY_PATH=/nextui/lib "${@:2}" sh "$pak/launch.sh"; }
 
-card tg5040; launch tg5040
+card tg5040; mkdir -p "$root/games/mine"; echo "my own" > "$root/games/mine/powervr.ini"
+launch tg5040
+ok "tg5040: the driver's shader recompiling is off" "ShaderRecompileEnable=0" "$root/games/$id/powervr.ini"
+ok "tg5040: driver settings already there are kept" "my own" "$root/games/mine/powervr.ini"
+no "and not added to" "ShaderRecompileEnable" "$root/games/mine/powervr.ini"
 ok "tg5040: the game the app picked starts" "roms/$id.3ds" "$game"
 ok "tg5040: null window for PowerVR" "null=1" "$game"
 ok "tg5040: fewer shaders kept" "low=1" "$game"
@@ -46,6 +50,7 @@ ok "tg5040: back to the app and a clean end" "ended with 0" "$log"
 
 card h700; launch h700
 ok "h700: the game the app picked starts" "roms/$id.3ds" "$game"
+[ ! -e "$root/games/$id/powervr.ini" ] && echo "ok   h700: no PowerVR settings" || { echo "FAIL h700: PowerVR settings"; failed=1; }
 no "h700: no null window on Mali" "null=1" "$game"
 ok "h700: NextUI's EGL comes first" "ld=$links/lib:/nextui/lib" "$game"
 [ "$(readlink "$links/lib/libEGL.so.1")" = "$sd/libEGL.so" ] && echo "ok   h700: libEGL.so.1 link" || { echo "FAIL h700: libEGL.so.1 link"; failed=1; }
@@ -131,7 +136,7 @@ if [ -d /proc/self ]; then
 #!/bin/sh
 if [ "\$1" = --manage ]; then
 	[ ! -f "$sd/once" ] || { echo "back in the app"; exit 0; }
-	touch "$sd/once"; sleep 2; echo $id > next; exit 4
+	mkdir -p "$root/games/new"; touch "$sd/once"; sleep 3; echo $id > next; exit 4
 fi
 i=0; while [ \$i -lt 5 ]; do sleep 1; i=\$((i + 1)); done; echo "played on"
 EOS
@@ -144,6 +149,7 @@ EOS
 			no "with enough memory it isn't" "stopped the game" "$log"
 			ok "and plays on" "played on" "$game"
 		fi
+		ok "a game added meanwhile gets the driver's settings" "ShaderRecompileEnable=0" "$root/games/new/powervr.ini"
 		ok "the app is left alone ($left MB)" "back in the app" "$root/config/manage/log.txt"
 	done
 fi

@@ -127,6 +127,17 @@ report() { # <what> <its log>
 	fi | sed 's/^/  | /'
 }
 
+# PowerVR's driver compiles shaders over again in the background, to make them
+# faster. While it does, the memory it no longer uses stays taken: a Brick was
+# out of it within a minute or two. The driver reads its settings from the
+# folder a program runs in, for a game its own. One that is there is left alone
+powervr_settings() {
+	for dir in "$ROOT"/games/*/; do
+		[ -d "$dir" ] && [ ! -e "${dir}powervr.ini" ] || continue
+		printf '[default]\nShaderRecompileEnable=0\n' 2>/dev/null > "${dir}powervr.ini"
+	done
+}
+
 # the game, or the app's shader building, but not the app itself, which
 # engine/run goes back to
 stop_game() {
@@ -160,6 +171,8 @@ watch_engine() { # <this shell's pid>
 				[ -n "$now" ] && [ "$now" != "$loaded" ] && { loaded="$now"; echo "graphics libraries in use:$now"; }
 			done
 		fi
+		# a game added just now
+		[ "$PLATFORM" = tg5040 ] && powervr_settings
 		mem="$(mem_available)"
 		if [ -n "$mem" ] && [ "$mem" -lt "$MEM_STOP" ] && stop_game; then
 			echo "stopped the game: only $mem MB of memory left"
@@ -240,6 +253,7 @@ case "$PLATFORM" in
 	tg5040)
 		# PowerVR takes no window for the framebuffer and can fault on Mali's
 		export ZAKURO_FBDEV_NULL_WINDOW=1
+		powervr_settings
 		# larger menu text, in engines that have it; the others ignore this
 		export ZAKURO_LARGE_TEXT=1
 		# PowerVR's driver keeps much of what each shader took: keep fewer. The

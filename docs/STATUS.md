@@ -14,15 +14,19 @@
 - New Super Mario Bros. 2 (Europe) was added on the device (recompiled in 4.3 s, 1926 shaders in 7.5 min) and starts; the pictures of its opening scenes look right
 - at its default cap of 30 fps, and for about 10 s at 60 (resolution 0.75), it ran at full speed
 
-## Open problem: a Brick locked up in a game (2026-12-28)
-Free memory fell from 598 to 168 MB in 11 s while the engine's second graphics thread, which builds shaders, was busy. Then
-the whole device hung until it was powered off, and the card was left marked as not cleanly unmounted. The same fall
-happened earlier at 30 fps, to 51 MB, and passed after a hitch of 2 s. The game itself held some 170 MB; PowerVR's driver
-had peaked at 674 MB. Shaders built ahead did not prevent it. The engine's source knows drivers that keep what each shader took.
-In the pak, neither tried on a device yet:
-- `ZAKURO_LOW_RAM=1` on `tg5040`: the engine then keeps 200 programs at most. It does so by itself only on Panfrost
-- the watcher looks at memory every second and stops the game under 64 MB, back to the app. Unsaved progress is lost
-The cause is the engine's or the driver's, so it belongs upstream once we know if this helps.
+## Solved for one game: a Brick ran out of memory (2026-12-28)
+New Super Mario Bros. 2 took all memory within a minute or two, at 30 and at 60 fps. Once the whole device hung until it was
+powered off; later the pak's safety stop closed the game first.
+- **Seen:** one thread at 100 % all along, in all 40 samples inside PowerVR's `libglslcompiler.so`, `libusc.so` and `libGLESv2.so`, started by the
+  driver and not by the engine. The driver's own memory grew by some 19 MB a second, to 602 MB (674 MB at most)
+- **Likely cause:** the driver recompiles shaders in the background, and frees memory on the same thread. The second half is a guess from its strings
+- **Fix:** `ShaderRecompileEnable=0` in a `powervr.ini`, which the driver reads from the folder the game runs in, then `/etc`.
+  With it the driver held 69 MB at most and 653 MB stayed free, through the title screen, the demo and World 1-1 at 60 fps
+- The pak writes that file into each game's folder on `tg5040` (PowerVR only), also for games added meanwhile, and leaves one that is there alone.
+  That the pak does this is tested with the stand-in engine; on the Brick the file was put there by hand
+- `ZAKURO_LOW_RAM=1` did not help by itself. Still set; to be tried without, as it may cost frames
+- The watcher stops a game under 64 MB, back to the app. It did so twice on the Brick, at 49 and 54 MB, and the device stayed up
+- Worth telling upstream: other TrimUI players should have the same
 
 ## Larger menu text (engine patch, not in upstream or in the pak)
 The engine draws its menus at 640x480 with small bitmap text and stretches that to the Brick's 1024x768. No setting changes it.
@@ -33,7 +37,7 @@ The pak sets that on `tg5040`; the official engine ignores it. The keyboard and 
 - a patched engine is on the owner's Brick only. Not offered upstream yet
 
 ## Unknown until tested on a device
-- [ ] Brick: a longer session without running out of memory, sound, the volume buttons
+- [ ] Brick: a longer session, other games, sound by ear, the volume buttons
 - [ ] H700 (RG35XX SP): the same, plus which bash and EGL are used
 - [ ] shader preparation finishes without running out of memory
 - [ ] volume and brightness in a game, and whether letting go of MENU after changing brightness also opens the game menu
