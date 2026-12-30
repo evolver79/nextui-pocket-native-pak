@@ -47,6 +47,26 @@ powered off; later the pak's safety stop closed the game first.
   and 654 MB or more was free for the whole 157 s, about a minute of it after the level was opened. No level played to its end
 - On a title screen without the fix the thread takes a whole core but memory stays (600 MB free or more). On 2026-12-28 it ran out in a level
 
+## Shader building on the Brick (2026-12-30)
+The engine's `--shaders`, as when a game is added, from an empty cache in a test folder; New Super Mario Bros. 2, 1927 shaders:
+
+| Compiler threads | `powervr.ini` | Built in 40 s | All of them |
+|---|---|---|---|
+| 1, the engine's choice | no | 240 and 223 | not timed here; 7.5 min on 2026-12-28 |
+| 1 | yes | 798 and 798 | 89 s |
+| 3 (`ZAKURO_COMPILERS=3`) | yes | 1354 | not timed |
+| 4 | yes | 1918 and 1919 | 45 and 48 s |
+
+- The 435 saved shaders are byte for byte the same with 1 and 4 threads, and the game played 2.5 minutes on those from 4. 575 MB or more stayed free
+- The pak does not set the threads: `ZAKURO_COMPILERS` holds while playing too, untested there. In our fork it could be for the building only
+- The pak's watcher writes `powervr.ini` for a new game about a second after its folder is there. Whether that is before its shaders start: not seen yet
+
+## Slow frames on the Brick (2026-12-30)
+World 1-1 at 0.75 and a cap of 60, one run with `ZAKURO_SLOW_FRAMES=17`; the game's speed stayed at 100 %:
+- the large dips (257 to 279 shown of 300 in 5 s) are around loading and changes of scene: the engine rendered 297 to 300, the game made fewer pictures
+- in the level 292 to 298 of 300 were drawn, most slow frames 17 to 24 ms, the drawing thread waiting on the GPU some 40 % of the time. There
+  the game draws more passes (1480 transfers in 5 s against 900). So the GPU is the limit there, and 1.0 would likely be worse; not tried
+
 ## Larger menu text (engine patch, not in upstream or in the pak)
 The engine draws its menus at 640x480 with small bitmap text and stretches that to the Brick's 1024x768. No setting changes it.
 `patches/large-text.patch` (for Pocket Native 0.7.5, d16a3f8; our fork's branch `text-size`) adds a larger, sharper font and a setting for it:
