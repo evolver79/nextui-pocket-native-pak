@@ -161,7 +161,7 @@ with ALSA's `plug` in front, through `ALSA_CONFIG_PATH`, for h700 only and witho
 
 ## Pocket Native missing from the card
 Until v0.1.1 the pak then closed at once and said why only in its log. Now it shows `src/res/<platform>.png` for 20 seconds with NextUI's
-`show2.elf`. Seen on the RG35XXH in a screenshot; it closed by itself and NextUI's menu came back.
+`show2.elf`. Seen on the RG35XXH and the Brick in screenshots; it closed by itself and NextUI's menu came back.
 
 ## Unknown until tested on a device
 - [ ] Brick: a longer session, other games, sound by ear (the log has no dropouts), the volume buttons
