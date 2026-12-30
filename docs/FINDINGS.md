@@ -1,6 +1,6 @@
 # Findings
 
-From reading source on 2026-12-28: Pocket Native 0.7.5 and NextUI at the commits in `versions.env`. Measured on hardware by us: only the section on the Brick.
+From reading source on 2026-12-28: Pocket Native 0.7.5 and NextUI at the commits in `versions.env`. Measured on hardware by us: only the sections on the Brick and the RG35XXH.
 
 Checked again the same day for M1, against both repos (the pins are their newest commits), the Pocket Native 0.7.5 handheld zip and the NextUI 6.15.0 base zip. What changed then is marked **(corrected)** or **(new)**.
 
@@ -37,8 +37,15 @@ Firmware 1.0.6, kernel 4.9.191, NextUI 6.15.0 (20261013-0), Pocket Native 0.7.5.
 - No `/sys/class/devfreq`: the engine's GPU speed settings do nothing here.
 - The card is exFAT.
 
+## Anbernic RG35XXH, measured 2026-12-30
+NextUI 6.15.0 (20261013-0) on BaseOS, kernel 4.9.170, Pocket Native 0.7.5.
+- BusyBox userland, no bash. `/usr/lib` is a squashfs with Mali's EGL and GLES (r20p0), Mali-G31, OpenGL ES 3.2.
+- No `/dev/dri`: the engine goes to `/dev/fb0`, 640x480, right way up. The pad is `ANBERNIC-keys`, seen as an H700's.
+- 973 MB memory, about 870 available before the app opens, no swap and no zram in the kernel. The card is vfat.
+- CPU at most 1512 MHz. NextUI already keeps the GPU's lowest speed at its top, 648 MHz.
+
 ## Bundled bash
-- minui-bash 1.0.0, built for tg5040, GPLv3. Needs `libncurses.so.5`, which may be missing on H700. The pak tries the system's bash first. Its glibc need is 2.25.
+- Debian's `bash-static` 5.2.37 (GPLv3), from snapshot.debian.org. minui-bash, used before, needs `libncurses.so.5`: it ran on the Brick but not on the RG35XXH, which has only `libtinfo.so.6` and no bash of its own. The static one runs on both.
 
 ## Pak Store
 - Needs `pak.json`, a release tag equal to its `version`, and a zip with the pak's own files at the root. The schema is in the [nextui-pak-store README](https://github.com/LoveRetro/nextui-pak-store).

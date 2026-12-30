@@ -39,4 +39,4 @@ Open an issue and attach `.userdata/<platform>/logs/Pocket Native.txt` (or `Pock
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE). The pak bundles bash from [minui-bash](https://github.com/pobega/minui-bash) (GPLv3, see `licenses/`).
+MIT, see [LICENSE](LICENSE). The pak bundles Debian's static [bash](https://packages.debian.org/bash-static) (GPLv3, see `licenses/`).

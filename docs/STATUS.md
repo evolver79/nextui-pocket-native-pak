@@ -14,6 +14,10 @@
 - New Super Mario Bros. 2 (Europe) was added on the device (recompiled in 4.3 s, 1926 shaders in 7.5 min) and starts; the pictures of its opening scenes look right
 - at its default cap of 30 fps, and for about 10 s at 60 (resolution 0.75), it ran at full speed
 
+## Verified on an Anbernic RG35XXH (2026-12-30, over SSH)
+- the app opens from NextUI with the official engine, picture right way up, Mali's driver from `/usr/lib`, the pad recognised
+- the pak's old bash did not run there (no `libncurses.so.5`); the static one does
+
 ## Solved for one game: a Brick ran out of memory (2026-12-28)
 New Super Mario Bros. 2 took all memory within a minute or two, at 30 and at 60 fps. Once the whole device hung until it was
 powered off; later the pak's safety stop closed the game first.
@@ -23,7 +27,7 @@ powered off; later the pak's safety stop closed the game first.
 - **Fix:** `ShaderRecompileEnable=0` in a `powervr.ini`, which the driver reads from the folder the game runs in, then `/etc`.
   With it the driver held 69 MB at most and 653 MB stayed free, through the title screen, the demo and World 1-1 at 60 fps
 - The pak writes that file into each game's folder on `tg5040` (PowerVR only), also for games added meanwhile, and leaves one that is there alone.
-  That the pak does this is tested with the stand-in engine; on the Brick the file was put there by hand
+  Seen on the Brick 2026-12-30: the pak wrote it into a folder that had none
 - `ZAKURO_LOW_RAM=1` did not help by itself. Still set; to be tried without, as it may cost frames
 - The watcher stops a game under 64 MB, back to the app. It did so twice on the Brick, at 49 and 54 MB, and the device stayed up
 - Worth telling upstream: other TrimUI players should have the same
@@ -38,7 +42,7 @@ The pak sets that on `tg5040`; the official engine ignores it. The keyboard and 
 
 ## Unknown until tested on a device
 - [ ] Brick: a longer session, other games, sound by ear, the volume buttons
-- [ ] H700 (RG35XX SP): the same, plus which bash and EGL are used
+- [ ] H700: adding and playing a game, and other models than the RG35XXH
 - [ ] shader preparation finishes without running out of memory
 - [ ] volume and brightness in a game, and whether letting go of MENU after changing brightness also opens the game menu
 - [ ] the picture's direction on panels mounted sideways (RG28XX)
