@@ -17,6 +17,7 @@ Checked again the same day for M1, against both repos (the pins are their newest
 - Input (`frontend/src/input.rs`): evdev, read directly. `TRIMUI Player*` uses the Miyoo mapping; `ANBERNIC-keys` uses the H700 mapping. MENU becomes FN (316 on TrimUI, 312 on H700).
 - Controls: FN tap or L3 + R2 = menu, FN + Start = quit a game, FN + Select = D-pad mode. **(corrected)** L3 stands in for FN in the combinations, not for the tap. In the app itself, B quits.
 - `engine/power` changes CPU/GPU governors and the GPU's lowest speed, and restores them afterwards from `/tmp/pocket-native-governors`. **(new)** Not if `engine/run` is killed, so the pak runs `power normal` too; it does nothing when nothing was changed.
+- `engine/migrate` runs at every start. An engine with no games and no saves of its own looks for another Pocket Native folder beside it or one level up, and **moves itself there in place of that one's engine**. A second engine for a test goes two folders deep, with its games put in first.
 - Needs glibc 2.27 at most (read from the 0.7.5 binaries), plus `libgcc_s.so.1`. `libasound.so.2` is loaded while running, and without it there is no sound.
 - TrimUI stock firmware is listed upstream as played by testers. New Super Mario Bros. 2 at 30 fps is the only game listed for the Brick, and the maintainer has no Brick. PowerVR's shader compiler can crash; since 0.7.0 the engine remembers the shader, so a game may crash once or twice before it stays up (upstream issue 156). Anbernic H700 is listed with Knulli, muOS and ROCKNIX, not the stock OS.
 

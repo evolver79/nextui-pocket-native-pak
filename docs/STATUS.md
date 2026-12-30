@@ -136,6 +136,21 @@ The pak sets that on both platforms; the official engine ignores it. The keyboar
 - seen on a Brick: the Add games screen. The other screens only as pictures drawn on a PC, not in a game
 - the owner's Brick and RG35XXH have our fork's `handheld` build since 2026-12-30 (2b5d3eb). Offered upstream as #221
 
+## The original engine, 0.7.5 (2026-12-30)
+Both devices ran the pak's finished zip with the engine from Pocket Native's own release, in a folder of its own on the card (`SDCARD_PATH`).
+New Super Mario Bros. 2, already built, with an empty shader cache and first settings, played by the engine's `ZAKURO_KEYS` for about
+2.5 minutes, the last minute of it in World 1-1, and quit with FN+START. The log, not a person, says so:
+| | Brick | RG35XXH |
+|---|---|---|
+| shaders prepared | 1920 in 85 s | 1946 in 40 s |
+| speed | 100 % | 100 % |
+| frames drawn of 300, after loading | 297 to 300 | 291 to 299 |
+| free memory, lowest logged | 626 MB | 646 MB |
+| sound | opened, no dropouts | opened, no dropouts |
+- so the pak's `powervr.ini` is enough on a Brick for this game without #220
+- the app was closed by a signal in this test and picked the game by a changed `engine/run`. With our fork's build a person did both
+- not tested: adding a game with the original engine
+
 ## Sound on h700
 The RG35XXH had none until 2026-12-30: "Rate doesn't match (requested 32728Hz, get 32000Hz)", then "playing without sound". The system's
 `/etc/asound.conf` makes the default device the hardware itself, with no rate conversion. The pak now gives the engine the same device
