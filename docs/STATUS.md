@@ -117,6 +117,16 @@ From the same kind of saved state, 28 s a run at 2.0, 3D Land with interpolation
 - `EnableMergeRender` is a mask, all on by default (same source). Whether the driver took the 0 was not checked otherwise
 - so the pak writes neither
 
+### The engine's drawing: nothing worth keeping (2026-12-30)
+Read for tiled GPUs' usual costs and tried on the Brick, World 1-1 of New Super Mario Bros. 2 unless noted, two runs each at 2.0:
+- letting go of a finished picture's depth (`glInvalidateFramebuffer` before the display transfer, once the game had cleared it unread 60 times): 3D Land's
+  title 60 % GPU against 61 %, New Super Mario Bros. 2's title 78 to 79 % against 65 %, why is not known. Dropped. Not tried in a level: a new build
+  refuses states saved by another, so it started at the title
+- `ZAKURO_MERGE_DRAWS=1`, which only Mali has on: 64 to 65 % against 64 to 66 %, the same processor load, the same frames skipped
+- the GPU load by resolution: 0.5 32 %, 1.0 40 %, 2.0 64 to 66 %. So about 30 % is there at any resolution; at a cap of 30 it is 21 % in all at 1.0
+- Smooth scaling off: 36 % against 40 % at 1.0, one run each. A lighter smooth shader for the panel could save a few percent at most, and at 1.0 no frames are skipped anyway
+- the engine already has half precision colours, clears inside the pass, hidden meshes left out and transfers drawn rather than computed. The GPU's clock read 702 MHz
+
 ## Larger menu text (engine patch, not in upstream or in the pak)
 The engine draws its menus at 640x480 with small bitmap text and stretches that to the Brick's 1024x768. No setting changes it.
 `patches/large-text.patch` (for Pocket Native 0.7.5, d16a3f8; our fork's branch `text-size`) adds a larger, sharper font and a setting for it:
