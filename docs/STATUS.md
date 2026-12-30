@@ -40,7 +40,9 @@ powered off; later the pak's safety stop closed the game first.
 - the start of World 1-1 at 60 fps: 299 or 300 of 300 frames drawn every 5 s, 665 MB free; 275 to 291 shown at times, cause not known.
   The 51 fps seen once on 2026-12-28 did not come back
 - The watcher stops a game under 64 MB, back to the app. It did so twice on the Brick, at 49 and 54 MB, and the device stayed up
-- Worth telling upstream: other TrimUI players should have the same
+- The same fix for the engine's own `engine/run` is in our fork, evolver79/pocket-native, branch `powervr-recompile`. Owner's decision 2026-12-30:
+  no pull request yet, as more fixes may come with it
+- On a title screen without the fix the thread takes a whole core but memory stays (600 MB free or more). On 2026-12-28 it ran out in a level
 
 ## Larger menu text (engine patch, not in upstream or in the pak)
 The engine draws its menus at 640x480 with small bitmap text and stretches that to the Brick's 1024x768. No setting changes it.
