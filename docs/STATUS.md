@@ -61,7 +61,9 @@ The engine's `--shaders`, as when a game is added, from an empty cache in a test
 - The pak does not set the threads: `ZAKURO_COMPILERS` holds while playing too, untested there. In our fork it could be for the building only
 - In our fork, branch `powervr-recompile`: the engine writes `powervr.ini` itself before it draws or builds, in place of `engine/run`, and on
   PowerVR uses every core while a game is being added, not while playing. Branch `handheld` has that and the text size. Its frontend tests
-  pass and it builds; not run on a device yet
+  pass. `handheld` run on the Brick 2026-12-30 from a test folder, with no `powervr.ini` and no threads set: all 1927 shaders in 43.7 s, the
+  same bytes as from one thread, 612 MB or more free. The game then played a minute at its title with one compiler thread and no busy driver thread,
+  684 MB free. Not seen yet: a game added through the app with it
 - The pak's watcher writes `powervr.ini` for a new game about a second after its folder is there. Whether that is before its shaders start: not seen yet
 
 ## Slow frames on the Brick (2026-12-30)
