@@ -63,7 +63,8 @@ The engine's `--shaders`, as when a game is added, from an empty cache in a test
   PowerVR uses every core while a game is being added, not while playing. Branch `handheld` has that and the text size. Its frontend tests
   pass. `handheld` run on the Brick 2026-12-30 from a test folder, with no `powervr.ini` and no threads set: all 1927 shaders in 43.7 s, the
   same bytes as from one thread, 612 MB or more free. The game then played a minute at its title with one compiler thread and no busy driver thread,
-  684 MB free. Not seen yet: a game added through the app with it
+  684 MB free. A second game, Zoo Keeper 3D (Japan), was then added through the app on the Brick: about 7 s for its 1883 shaders with 4 threads, some
+  of them there already from the first game, with `powervr.ini` in its folder. Not seen played yet
 - The pak's watcher writes `powervr.ini` for a new game about a second after its folder is there. Whether that is before its shaders start: not seen yet
 
 ## Slow frames on the Brick (2026-12-30)
