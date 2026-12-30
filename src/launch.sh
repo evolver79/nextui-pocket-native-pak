@@ -138,7 +138,7 @@ powervr_settings() {
 	done
 }
 
-# these GPUs do better below the 3DS's own resolution, the engine's default. Only
+# h700: start below the 3DS's own resolution, the engine's default. Only
 # until the app has saved settings: from then on it is the player's. The engine
 # fills in the rest. Not when it has settings from before 0.7.0 to move here,
 # as it leaves those where they are once there is a file
@@ -260,7 +260,6 @@ fi
 used="$(command -v bash)"
 echo "bash: $(readlink -f "$used" 2>/dev/null || echo "$used"), $(bash -c 'echo "$BASH_VERSION"')"
 
-first_settings
 # larger menu text, in engines that have it; the others ignore this
 export ZAKURO_LARGE_TEXT=1
 case "$PLATFORM" in
@@ -273,6 +272,7 @@ case "$PLATFORM" in
 		export ZAKURO_LOW_RAM=1
 		;;
 	h700)
+		first_settings
 		# the same EGL and GLES libraries NextUI's own SDL uses, under the
 		# names Pocket Native looks for first
 		[ -e "$SDL_VIDEO_EGL_DRIVER" ] && ln -sf "$SDL_VIDEO_EGL_DRIVER" "$TMP/lib/libEGL.so.1"

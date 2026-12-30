@@ -22,8 +22,10 @@
   732 MB or more free, 52 degrees. No level played there yet
 
 ## Starting resolution
-The pak writes `resolution = 0.75` as Pocket Native's first settings, on both platforms; the engine's default is 1.0. Only when there is
+The pak writes `resolution = 0.75` as Pocket Native's first settings on h700; the engine's default is 1.0. Only when there is
 no `config/settings.toml`, so what a player picks in Settings stays. Seen on the RG35XXH: the pak wrote it and the engine used it.
+On tg5040 it writes none since 2026-12-30, so games start at 1.0: see the runs below. That goes for the Smart Pro too, not tried there.
+A card where an earlier version wrote 0.75 keeps it.
 
 ## Solved for one game: a Brick ran out of memory (2026-12-28)
 New Super Mario Bros. 2 took all memory within a minute or two, at 30 and at 60 fps. Once the whole device hung until it was
@@ -96,7 +98,7 @@ own count, averaged. Only the start of each level, Mario running back and forth 
 | | 1.0, interpolation, cap 30 or 60 | 1 each | 300 | 300 | 58 to 59 % | 19 ms |
 | | 2.0, interpolation | 1 | 278 | 183 | 64 % | 38 ms |
 
-- 1.0 costs New Super Mario Bros. 2 no frames against 0.75 there. The pak still starts at 0.75
+- 1.0 costs New Super Mario Bros. 2 no frames against 0.75 there, so the pak starts at 1.0 on tg5040
 - 2.0 is clearly sharper in 3D Land, in screenshots, and keeps full speed; with interpolation as well it skips frames
 - interpolation leaves double outlines on what moves: seen in 3 of 9 screenshots, on Mario, a sign and coins. The engine blends the two pictures
   where it can't match the motion (`engine/gpu/src/raster/gles/between.rs`)

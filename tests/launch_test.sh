@@ -47,6 +47,7 @@ ok "tg5040: the game the app picked starts" "roms/$id.3ds" "$game"
 ok "tg5040: null window for PowerVR" "null=1" "$game"
 ok "tg5040: larger text" "large=1" "$game"
 ok "tg5040: fewer shaders kept" "low=1" "$game"
+[ ! -e "$root/config/settings.toml" ] && echo "ok   tg5040: a first start keeps the engine's own resolution, 1.0" || { echo "FAIL tg5040: settings written"; failed=1; }
 ok "tg5040: back to the app and a clean end" "ended with 0" "$log"
 
 card h700; launch h700
@@ -57,7 +58,7 @@ no "h700: no null window on Mali" "null=1" "$game"
 ok "h700: NextUI's EGL comes first" "ld=$links/lib:/nextui/lib" "$game"
 [ "$(readlink "$links/lib/libEGL.so.1")" = "$sd/libEGL.so" ] && echo "ok   h700: libEGL.so.1 link" || { echo "FAIL h700: libEGL.so.1 link"; failed=1; }
 
-ok "a first start draws at 0.75" "resolution = 0.75" "$root/config/settings.toml"
+ok "h700: a first start draws at 0.75" "resolution = 0.75" "$root/config/settings.toml"
 echo "resolution = 2.0" > "$root/config/settings.toml"; launch h700
 [ "$(cat "$root/config/settings.toml")" = "resolution = 2.0" ] && echo "ok   settings already there are kept" || { echo "FAIL settings changed"; failed=1; }
 card h700; mkdir -p "$sd/pocket-native/games" "$sd/pocket-native/config"; echo "resolution = 1.5" > "$sd/pocket-native/config/settings.toml"
