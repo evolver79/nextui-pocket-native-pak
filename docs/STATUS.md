@@ -179,7 +179,7 @@ Until v0.1.1 the pak then closed at once and said why only in its log. Now it sh
 4. **M4, released:** README with screenshots, CI release on tag, Pak Store submission, a note upstream so NextUI gets on their list.
 
 ## Decisions for the owner
-- released 2026-12-30 as v0.1.0, https://github.com/evolver79/nextui-pocket-native-pak. Pak Store: not submitted yet
+- released 2026-12-30, v0.1.0 and v0.1.1, https://github.com/evolver79/nextui-pocket-native-pak. Pak Store: the form is ready, the owner sends it (only the web form adds the label their bot needs)
 - decided 2026-12-30: the pak points to Pocket Native's own releases. Our fork's build was to be an optional download
 - that download waits: the logo is built into the engine's menus, and its LICENSE lets a fork ship it only with whovian's written approval, else with
   a logo of its own. The engine as a whole is GPL-3.0-or-later (its multiplayer code is), so a build also needs its source and credits beside it
