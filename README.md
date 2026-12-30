@@ -14,7 +14,7 @@ Unofficial, and not affiliated with Pocket Native or NextUI. Contains no games a
 ## Install
 
 1. Download `pocket-native-handheld-<version>-aarch64.zip` from [Pocket Native's releases](https://github.com/whovian64/pocket-native/releases) and unzip it to the root of the SD card.
-2. Unzip `Pocket.Native.pak.zip` into `Tools/tg5040/Pocket Native.pak/` (TrimUI) or `Tools/h700/Pocket Native.pak/` (Anbernic H700).
+2. Install the pak from NextUI's Pak Store once it is there, or unzip `Pocket.Native.pak.zip` into `Tools/tg5040/Pocket Native.pak/` (TrimUI) or `Tools/h700/Pocket Native.pak/` (Anbernic H700).
 3. Put games you dumped from your own console (`.3ds`, `.cci` or `.cia`, with `aes_keys.txt` if they are encrypted) in the root of the card, not in a folder.
 
 To update Pocket Native, unzip its new release over the old one. Your games, saves and settings stay.

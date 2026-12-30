@@ -37,6 +37,7 @@ unpack() { # <deb> <path in it> <to>
 pak="$dist/pak"
 mkdir -p "$pak/bin"
 cp "$repo/src/launch.sh" "$repo/pak.json" "$pak/"
+cp -R "$repo/src/res" "$pak/"
 unpack "$deb" ./usr/bin/bash-static "$pak/bin/bash"
 cp "$repo/licenses/bash.LICENSE" "$pak/bin/"
 echo "bash: bash-static $BASH_VERSION_TAG from Debian (GPLv3), source: https://snapshot.debian.org/package/bash/${BASH_VERSION_TAG%+b*}/" > "$pak/bin/SOURCE.txt"

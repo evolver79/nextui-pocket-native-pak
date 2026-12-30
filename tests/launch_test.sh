@@ -79,6 +79,10 @@ ok "settings from before 0.7.0 are moved in" "resolution = 1.5" "$root/config/se
 card h700; rm -rf "$root/engine"
 if launch h700; then echo "FAIL missing engine should fail"; failed=1; fi
 ok "a missing engine is explained" "Missing:" "$log"
+[ -f "$repo/src/res/h700.png" ] && [ -f "$repo/src/res/tg5040.png" ] && echo "ok   each platform has its message" || { echo "FAIL no message picture"; failed=1; }
+mkdir "$work/show"; printf '#!/bin/sh\necho "shown $*"\n' > "$work/show/show2.elf"; chmod +x "$work/show/show2.elf"
+launch h700 PATH="$work/show:$PATH" || true
+ok "and shown on the screen" "shown --mode=simple --image=$pak/res/h700.png" "$log"
 
 card h700; mkdir "$work/nobash"
 for c in sh dirname basename mkdir chmod ln rm mv touch sleep cat sed awk grep head tail sync uname df readlink; do ln -s "$(command -v $c)" "$work/nobash/$c"; done

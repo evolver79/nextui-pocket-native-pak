@@ -216,6 +216,18 @@ watch_engine() { # <this shell's pid>
 	done
 }
 
+# on the screen, with NextUI's own tool, as the log is the last place anyone
+# looks. It draws only one line of text itself, so the text is a picture
+missing_message() {
+	command -v show2.elf >/dev/null || return 0
+	show2.elf --mode=simple --image="$PAK_DIR/res/$PLATFORM.png" --timeout=20 &
+	shown=$!
+	# one that doesn't know --timeout would stay
+	i=0
+	while [ $i -lt 23 ] && kill -0 $shown 2>/dev/null; do i=$((i + 1)); sleep 1; done
+	kill $shown 2>/dev/null
+}
+
 # ---- leaving the device as it was ------------------------------------------
 
 watcher=""
@@ -253,6 +265,7 @@ fi
 if [ ! -f "$ROOT/engine/run" ]; then
 	echo "Missing: $ROOT/engine/run. Copy the 'Pocket Native' folder to the root of the SD card."
 	[ -f "$ROOT/migration.txt" ] && echo "Pocket Native moved files, see Pocket Native/migration.txt."
+	missing_message
 	exit 1
 fi
 
