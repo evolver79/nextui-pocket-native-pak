@@ -77,9 +77,9 @@ The engine draws its menus at 640x480 with small bitmap text and stretches that 
 `patches/large-text.patch` (for Pocket Native 0.7.5, d16a3f8; our fork's branch `text-size`) adds a larger, sharper font and a setting for it:
 Settings, Overlay, Text size, Normal or Large. Until a player picks one, `ZAKURO_LARGE_TEXT=1` makes it Large.
 The pak sets that on both platforms; the official engine ignores it. The keyboard and touch screens keep the small text.
-- the engine's frontend tests pass, and it builds for the handhelds. The setting itself has not run on a device yet
+- the engine's frontend tests pass, and it builds for the handhelds. The app starts with it on both devices; nobody has reported switching the size there yet
 - seen on a Brick: the Add games screen. The other screens only as pictures drawn on a PC, not in a game
-- the owner's Brick and RG35XXH have the patched engine from before the setting. Not offered upstream yet
+- the owner's Brick and RG35XXH have our fork's `handheld` build since 2026-12-30 (2b5d3eb). Not offered upstream yet
 
 ## Unknown until tested on a device
 - [ ] Brick: a longer session, other games, sound by ear, the volume buttons
