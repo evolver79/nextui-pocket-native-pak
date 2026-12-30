@@ -64,7 +64,9 @@ The engine's `--shaders`, as when a game is added, from an empty cache in a test
   pass. `handheld` run on the Brick 2026-12-30 from a test folder, with no `powervr.ini` and no threads set: all 1927 shaders in 43.7 s, the
   same bytes as from one thread, 612 MB or more free. The game then played a minute at its title with one compiler thread and no busy driver thread,
   684 MB free. A second game, Zoo Keeper 3D (Japan), was then added through the app on the Brick: about 7 s for its 1883 shaders with 4 threads, some
-  of them there already from the first game, with `powervr.ini` in its folder. Not seen played yet
+  of them there already from the first game, with `powervr.ini` in its folder. The owner then
+  started level 1: full speed, the game drawing 30 fps, 642 MB or more free, no busy driver thread. Three shaders not in the list were compiled in the
+  first 15 s, two of them 1.8 s each; the longest frame was 73 ms
 - The pak's watcher writes `powervr.ini` for a new game about a second after its folder is there. Whether that is before its shaders start: not seen yet
 
 ## Slow frames on the Brick (2026-12-30)
