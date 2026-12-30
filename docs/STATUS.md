@@ -18,10 +18,12 @@
 - the app opens from NextUI with the official engine, picture right way up, Mali's driver from `/usr/lib`, the pad recognised
 - the pak's old bash did not run there (no `libncurses.so.5`); the static one does
 - New Super Mario Bros. 2 (Europe) was added on the device: 1946 shaders in 41 s
+- its title screen and demo run at 59 fps, the panel's own rate, with the cap at 60: the same at 1.0 and 0.75, two runs each,
+  732 MB or more free, 52 degrees. No level played there yet
 
 ## Starting resolution
 The pak writes `resolution = 0.75` as Pocket Native's first settings, on both platforms; the engine's default is 1.0. Only when there is
-no `config/settings.toml`, so what a player picks in Settings stays. Tested with the stand-in engine only.
+no `config/settings.toml`, so what a player picks in Settings stays. Seen on the RG35XXH: the pak wrote it and the engine used it.
 
 ## Solved for one game: a Brick ran out of memory (2026-12-28)
 New Super Mario Bros. 2 took all memory within a minute or two, at 30 and at 60 fps. Once the whole device hung until it was
@@ -33,7 +35,10 @@ powered off; later the pak's safety stop closed the game first.
   With it the driver held 69 MB at most and 653 MB stayed free, through the title screen, the demo and World 1-1 at 60 fps
 - The pak writes that file into each game's folder on `tg5040` (PowerVR only), also for games added meanwhile, and leaves one that is there alone.
   Seen on the Brick 2026-12-30: the pak wrote it into a folder that had none
-- `ZAKURO_LOW_RAM=1` did not help by itself. Still set; to be tried without, as it may cost frames
+- `ZAKURO_LOW_RAM=1` did not help by itself. Still set: in the title screen and demo at 60 fps it costs nothing, two runs each way
+- `ZAKURO_MERGE_DRAWS=1`, the engine's own choice on Mali only, gained nothing there either. Not set
+- the start of World 1-1 at 60 fps: 299 or 300 of 300 frames drawn every 5 s, 665 MB free; 275 to 291 shown at times, cause not known.
+  The 51 fps seen once on 2026-12-28 did not come back
 - The watcher stops a game under 64 MB, back to the app. It did so twice on the Brick, at 49 and 54 MB, and the device stayed up
 - Worth telling upstream: other TrimUI players should have the same
 
