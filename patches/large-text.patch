@@ -2567,19 +2567,31 @@ literal 0
 HcmV?d00001
 
 diff --git a/frontend/src/font.rs b/frontend/src/font.rs
-index e172554..1ec0a59 100644
+index e172554..68739ce 100644
 --- a/frontend/src/font.rs
 +++ b/frontend/src/font.rs
-@@ -7,6 +7,8 @@ use std::sync::Arc;
+@@ -4,9 +4,12 @@
+ use std::collections::HashMap;
+ use std::sync::Arc;
+ 
++use crate::settings::TextSize;
  use zakuro_gpu::{Overlay, OverlayMesh, OverlayTexture, OverlayVertex};
  
  const FONT: &[u8] = include_bytes!("../../assets/fonts/menu.font");
-+/// the same at twice the size, then larger faces, for large_text.
++/// the same at twice the size, then larger faces, for TextSize::Large.
 +const LARGE_FONT: &[u8] = include_bytes!("../../assets/fonts/menu-large.font");
  const LOGO: &[u8] = include_bytes!("../../assets/logo/mono.alpha");
  const COLOR_LOGO: &[u8] = include_bytes!("../../assets/logo/colour.rgba");
  /// the overlay's textures: one white texel for the boxes, the atlas, and a
-@@ -33,6 +35,17 @@ struct Glyph {
+@@ -18,6 +21,7 @@ const DISC_SIZE: u32 = 64;
+ const LOGO_ID: u64 = 4;
+ /// the color logo's among the pictures, past any row's.
+ const COLOR_LOGO_ID: u64 = 1 << 16;
++const LARGE_ATLAS: u64 = 1 << 32;
+ 
+ #[derive(Clone, Copy)]
+ struct Glyph {
+@@ -33,13 +37,24 @@ struct Glyph {
  pub struct Face {
      glyphs: HashMap<char, Glyph>,
      pub ascent: f32,
@@ -2587,22 +2599,35 @@ index e172554..1ec0a59 100644
 +    line: f32,
 +    /// what a pixel of the atlas is on the canvas.
 +    scale: f32,
-+}
-+
-+/// whether the menu and the app have larger text, ZAKURO_LARGE_TEXT=1, for a
-+/// small panel with many pixels as the TrimUI Brick's, 1024x768 on 3.2 inches.
-+pub fn large_text() -> bool {
-+    static LARGE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-+    *LARGE.get_or_init(|| std::env::var_os("ZAKURO_LARGE_TEXT").is_some_and(|value| value != "0"))
  }
  
- pub struct Font {
-@@ -52,26 +65,27 @@ fn read<const N: usize>(data: &[u8], at: &mut usize) -> [u8; N] {
+-pub struct Font {
+-    pub faces: Vec<Face>,
++/// one of the baked fonts, its faces and the atlas they are in.
++struct Baked {
++    faces: Vec<Face>,
+     size: [u32; 2],
+     /// the atlas as premultiplied white.
+-    pixels: Arc<Vec<u8>>,
++    pixels: Vec<u8>,
++}
++
++pub struct Font {
++    usual: Baked,
++    /// read once the text is first drawn large.
++    large: std::sync::OnceLock<Baked>,
+     /// the disc as premultiplied white, its edge smoothed.
+     disc: Arc<Vec<u8>>,
+ }
+@@ -50,28 +65,34 @@ fn read<const N: usize>(data: &[u8], at: &mut usize) -> [u8; N] {
+     bytes
+ }
  
- impl Font {
-     pub fn load() -> Font {
+-impl Font {
+-    pub fn load() -> Font {
 -        assert_eq!(&FONT[..4], b"PNF1", "the menu font is not one tools/bake_font.py made");
-+        let (data, scale) = if large_text() { (LARGE_FONT, 0.5) } else { (FONT, 1.0) };
++impl Baked {
++    fn read(data: &[u8], scale: f32) -> Baked {
 +        assert_eq!(&data[..4], b"PNF1", "the menu font is not one tools/bake_font.py made");
          let mut at = 4;
 -        let u16_at = |at: &mut usize| u16::from_le_bytes(read(FONT, at));
@@ -2629,10 +2654,28 @@ index e172554..1ec0a59 100644
          }
 -        let pixels = FONT[at..at + width as usize * height as usize].iter().flat_map(|&alpha| [alpha; 4]).collect();
 +        let pixels = data[at..at + width as usize * height as usize].iter().flat_map(|&alpha| [alpha; 4]).collect();
++        Baked { faces, size: [width as u32, height as u32], pixels }
++    }
++}
++
++impl Font {
++    pub fn load() -> Font {
          let middle = DISC_SIZE as f32 / 2.0;
          let disc = (0..DISC_SIZE * DISC_SIZE)
              .flat_map(|at| {
-@@ -85,13 +99,15 @@ impl Font {
+@@ -79,19 +100,27 @@ impl Font {
+                 [((middle - x.hypot(y)).clamp(0.0, 1.0) * 255.0) as u8; 4]
+             })
+             .collect();
+-        Font { faces, size: [width as u32, height as u32], pixels: Arc::new(pixels), disc: Arc::new(disc) }
++        Font { usual: Baked::read(FONT, 1.0), large: std::sync::OnceLock::new(), disc: Arc::new(disc) }
++    }
++
++    /// how wide a text is at the usual size.
++    pub fn width(&self, face: usize, text: &str) -> f32 {
++        self.usual.faces[face].width(text)
+     }
+ }
  
  impl Face {
      pub fn width(&self, text: &str) -> f32 {
@@ -2644,50 +2687,61 @@ index e172554..1ec0a59 100644
  /// boxes and text over the screens, in panel pixels from the top left.
  pub struct Canvas<'a> {
      font: &'a Font,
++    baked: &'a Baked,
 +    /// how far the larger faces are past the usual ones, 0 without them.
 +    larger: usize,
      boxes: OverlayMesh,
      discs: OverlayMesh,
      text: OverlayMesh,
-@@ -116,11 +132,18 @@ pub fn rgba([r, g, b]: [u8; 3], alpha: u8) -> [u8; 4] {
+@@ -116,21 +145,34 @@ pub fn rgba([r, g, b]: [u8; 3], alpha: u8) -> [u8; 4] {
  impl<'a> Canvas<'a> {
      pub fn new(font: &'a Font, (width, height): (u32, u32)) -> Canvas<'a> {
          let mesh = |texture| OverlayMesh { texture, clip: [0, 0, width, height], vertices: Vec::new(), indices: Vec::new() };
 -        Canvas { font, boxes: mesh(WHITE), discs: mesh(DISC), text: mesh(ATLAS), logo: None, pictures: Vec::new() }
-+        Canvas { font, larger: 0, boxes: mesh(WHITE), discs: mesh(DISC), text: mesh(ATLAS), logo: None, pictures: Vec::new() }
++        Canvas { font, baked: &font.usual, larger: 0, boxes: mesh(WHITE), discs: mesh(DISC), text: mesh(ATLAS), logo: None, pictures: Vec::new() }
 +    }
 +
-+    /// the menu's and the app's, with the larger faces when they are on. Each
-+    /// line of text stays about the middle of where it was.
-+    pub fn enlarged(mut self) -> Canvas<'a> {
-+        self.larger = if large_text() { 2 } else { 0 };
++    /// the menu's and the app's, its text the size set. Each line of large
++    /// text stays about the middle of where the usual one is.
++    pub fn sized(mut self, size: TextSize) -> Canvas<'a> {
++        if size == TextSize::Large {
++            (self.baked, self.larger) = (self.font.large.get_or_init(|| Baked::read(LARGE_FONT, 0.5)), 2);
++        }
 +        self
++    }
++
++    pub fn large(&self) -> bool {
++        self.larger != 0
      }
  
      pub fn measure(&self, face: usize, text: &str) -> f32 {
 -        self.font.faces[face].width(text)
-+        self.font.faces[face + self.larger].width(text)
++        self.baked.faces[face + self.larger].width(text)
      }
  
      /// whether the font has most of the text: a name only in Japanese has
-@@ -130,7 +153,7 @@ impl<'a> Canvas<'a> {
+     /// nothing to see.
+     pub fn draws(&self, text: &str) -> bool {
+-        text.chars().filter(|char| self.font.faces[0].glyphs.contains_key(char)).count() * 2 > text.chars().count()
++        text.chars().filter(|char| self.baked.faces[0].glyphs.contains_key(char)).count() * 2 > text.chars().count()
      }
  
      pub fn ascent(&self, face: usize) -> f32 {
 -        self.font.faces[face].ascent
-+        self.font.faces[face + self.larger].ascent
++        self.baked.faces[face + self.larger].ascent
      }
  
      pub fn disc(&mut self, [x, y]: [f32; 2], radius: f32, color: [u8; 4]) {
-@@ -151,20 +174,23 @@ impl<'a> Canvas<'a> {
+@@ -151,20 +193,23 @@ impl<'a> Canvas<'a> {
      /// text from x, its top at y, in face size, right aligned at x when
      /// right is set.
      pub fn text(&mut self, face: usize, text: &str, x: f32, y: f32, color: [u8; 4], right: bool) {
 -        let face = &self.font.faces[face];
-+        let y = y - (self.font.faces[face + self.larger].line - self.font.faces[face].line) / 2.0;
-+        let face = &self.font.faces[face + self.larger];
+-        let [width, height] = self.font.size.map(|size| size as f32);
++        let y = y - (self.baked.faces[face + self.larger].line - self.baked.faces[face].line) / 2.0;
++        let face = &self.baked.faces[face + self.larger];
 +        let scale = face.scale;
-         let [width, height] = self.font.size.map(|size| size as f32);
++        let [width, height] = self.baked.size.map(|size| size as f32);
          let mut pen = if right { x - face.width(text) } else { x };
          let baseline = (y + face.ascent).round();
          for char in text.chars() {
@@ -2708,17 +2762,21 @@ index e172554..1ec0a59 100644
          }
      }
  
-@@ -217,7 +243,7 @@ impl<'a> Canvas<'a> {
+@@ -217,10 +262,10 @@ impl<'a> Canvas<'a> {
      pub fn finish(self) -> Overlay {
          let mut textures = vec![
              OverlayTexture { id: WHITE, offset: None, size: [1, 1], pixels: vec![255; 4], linear: false },
 -            OverlayTexture { id: ATLAS, offset: None, size: self.font.size, pixels: self.font.pixels.to_vec(), linear: false },
-+            OverlayTexture { id: ATLAS, offset: None, size: self.font.size, pixels: self.font.pixels.to_vec(), linear: large_text() },
++            OverlayTexture { id: if self.large() { LARGE_ATLAS } else { ATLAS }, offset: None, size: self.baked.size, pixels: self.baked.pixels.clone(), linear: self.large() },
              OverlayTexture { id: DISC, offset: None, size: [DISC_SIZE; 2], pixels: self.font.disc.to_vec(), linear: true },
          ];
-         let mut meshes = vec![self.boxes, self.discs, self.text];
+-        let mut meshes = vec![self.boxes, self.discs, self.text];
++        let mut meshes = vec![self.boxes, self.discs, OverlayMesh { texture: textures[1].id, ..self.text }];
+         if let Some(logo) = self.logo {
+             let [width, height] = Canvas::logo_size().map(|side| side as u32);
+             textures.push(OverlayTexture { id: LOGO_ID, offset: None, size: [width, height], pixels: LOGO[4..].iter().flat_map(|&alpha| [alpha; 4]).collect(), linear: false });
 diff --git a/frontend/src/lib.rs b/frontend/src/lib.rs
-index 7703a05..3a96ae8 100644
+index 7703a05..a1e3b37 100644
 --- a/frontend/src/lib.rs
 +++ b/frontend/src/lib.rs
 @@ -1031,7 +1031,7 @@ pub fn run(mut args: Vec<String>) {
@@ -2726,7 +2784,7 @@ index 7703a05..3a96ae8 100644
              if menu.open && !download_play && !zakuro_core::services::uds::room(&system).is_empty() {
                  if !menu_drawn || menu_shown.is_none() {
 -                    let mut canvas = Canvas::new(&font, PANEL);
-+                    let mut canvas = Canvas::new(&font, PANEL).enlarged();
++                    let mut canvas = Canvas::new(&font, PANEL).sized(settings.text_size);
                      menu::set_wireless(zakuro_core::services::uds::activity(&system), zakuro_core::services::uds::found(&system), zakuro_core::services::uds::room(&system), zakuro_core::services::uds::room_status(&system), &settings);
                      menu.draw(&mut canvas, &settings, &game, &profile, &title);
                      (menu_shown, menu_drawn) = (Some(Arc::new(canvas.finish())), true);
@@ -2735,7 +2793,7 @@ index 7703a05..3a96ae8 100644
                  if !menu_drawn || drawn_controls != menu_controls {
                      if !menu_drawn {
 -                        let mut canvas = Canvas::new(&font, PANEL);
-+                        let mut canvas = Canvas::new(&font, PANEL).enlarged();
++                        let mut canvas = Canvas::new(&font, PANEL).sized(settings.text_size);
                          menu::set_wireless(zakuro_core::services::uds::activity(&system), zakuro_core::services::uds::found(&system), zakuro_core::services::uds::room(&system), zakuro_core::services::uds::room_status(&system), &settings);
                          menu.draw(&mut canvas, &settings, &game, &profile, &title);
                          overlay = Some(Arc::new(canvas.finish()));
@@ -2744,12 +2802,12 @@ index 7703a05..3a96ae8 100644
          let screen = (elapsed >= Duration::from_millis(250)).then(|| {
              let remaining = from.filter(|&(_, then)| done > then).map(|(at, then)| (elapsed - at).mul_f64(left as f64 / (done - then) as f64));
 -            let mut canvas = Canvas::new(font, PANEL);
-+            let mut canvas = Canvas::new(font, PANEL).enlarged();
++            let mut canvas = Canvas::new(font, PANEL).sized(settings.text_size);
              menu::preparing(&mut canvas, PANEL, done, total, remaining);
              Arc::new(canvas.finish())
          });
 diff --git a/frontend/src/manage.rs b/frontend/src/manage.rs
-index 5ead2f4..ed199e6 100644
+index 5ead2f4..4a89c71 100644
 --- a/frontend/src/manage.rs
 +++ b/frontend/src/manage.rs
 @@ -1199,7 +1199,7 @@ impl App {
@@ -2757,7 +2815,7 @@ index 5ead2f4..ed199e6 100644
          canvas.fill([0.0, 408.0, width, 409.0], rgba([32, 48, 72], 255));
          for (line, text) in menu::wrap(canvas, SMALL, rows[self.on().min(2)].2, width - 40.0).iter().take(2).enumerate() {
 -            canvas.text(SMALL, text, 20.0, 415.0 + line as f32 * 16.0, rgba(DIM, 255), false);
-+            canvas.text(SMALL, text, 20.0, 415.0 + line as f32 * menu::line_height(), rgba(DIM, 255), false);
++            canvas.text(SMALL, text, 20.0, 415.0 + line as f32 * menu::line_height(canvas), rgba(DIM, 255), false);
          }
      }
  
@@ -2767,7 +2825,7 @@ index 5ead2f4..ed199e6 100644
                  Some((open, _)) => open.draw(&mut canvas),
 -                None => app.draw(&mut canvas),
 +                None => {
-+                    canvas = canvas.enlarged();
++                    canvas = canvas.sized(app.settings.text_size);
 +                    app.draw(&mut canvas);
 +                }
              }
@@ -2778,68 +2836,127 @@ index 5ead2f4..ed199e6 100644
          let font = Font::load();
          let shot = |app: &App, name: &str| {
 -            let mut canvas = Canvas::new(&font, PANEL);
-+            let mut canvas = Canvas::new(&font, PANEL).enlarged();
++            let mut canvas = Canvas::new(&font, PANEL).sized(app.settings.text_size);
              app.draw(&mut canvas);
              std::fs::write(out.join(format!("{name}.ppm")), picture(&canvas.finish())).unwrap();
          };
 diff --git a/frontend/src/menu.rs b/frontend/src/menu.rs
-index 161ed85..c70a26a 100644
+index 161ed85..78c9f72 100644
 --- a/frontend/src/menu.rs
 +++ b/frontend/src/menu.rs
-@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, HashSet};
- use std::sync::{Arc, Mutex, PoisonError};
- use std::time::{Duration, Instant};
- 
--use crate::font::{rgba, Canvas};
-+use crate::font::{rgba, Canvas, large_text};
- use crate::input::{self, Shortcut, A, B, DOWN, FN, LEFT, MAPPED, RIGHT, UP, X};
- use crate::profile::{Profile, Under};
+@@ -11,7 +11,7 @@ use crate::profile::{Profile, Under};
  use crate::Typing;
+ use zakuro_core::services::dlp::{Download, Session};
+ use zakuro_core::wireless::{mac_string, parse_mac, Found, Mac};
+-use crate::settings::{defaults, Advanced, Aspect, Buttons, Corner, Crashed, Cursor, Dpad, GameSettings, Invert, Key, Layout, Power, Renderer, RightStick, RoomMode, Rotation, Settings, Speed, Stick, Stretch, Widescreen, CRASHED_NOTE};
++use crate::settings::{defaults, Advanced, Aspect, Buttons, Corner, Crashed, Cursor, Dpad, GameSettings, Invert, Key, Layout, Power, Renderer, RightStick, RoomMode, Rotation, Settings, Speed, Stick, Stretch, TextSize, Widescreen, CRASHED_NOTE};
+ 
+ pub const PANEL: [u8; 3] = [13, 20, 32];
+ pub const EDGE: [u8; 3] = [40, 110, 210];
 @@ -24,7 +24,13 @@ pub const WARNING: [u8; 3] = [255, 196, 90];
  /// the face sizes in the font, the list's and the small one.
  pub const BIG: usize = 0;
  pub const SMALL: usize = 1;
 -pub const ROW: f32 = 19.0;
 +/// a row's height in the menu over a game, and a line's in the help.
-+fn row_height() -> f32 {
-+    if large_text() { 25.0 } else { 19.0 }
++fn row_height(canvas: &Canvas) -> f32 {
++    if canvas.large() { 25.0 } else { 19.0 }
 +}
-+pub fn line_height() -> f32 {
-+    if large_text() { 19.0 } else { 16.0 }
++pub fn line_height(canvas: &Canvas) -> f32 {
++    if canvas.large() { 19.0 } else { 16.0 }
 +}
  
  #[derive(Debug, Clone, Copy, PartialEq, Eq)]
  enum Field {
-@@ -1908,7 +1914,7 @@ impl Menu {
+@@ -46,6 +52,7 @@ enum Field {
+     SmallSolid,
+     Stretch,
+     Interpolate,
++    TextSize,
+     ShowFps,
+     ShowClock,
+     ShowBuilding,
+@@ -508,7 +515,7 @@ fn every(page: Page, profile: &Profile, settings: &Settings) -> Vec<(&'static st
+         Page::Settings if profile.under == Under::AllGames => vec![
+             ("Layout and filter", vec![Field::Layout, Field::SmallCorner, Field::SmallSize, Field::SmallSolid, Field::Open(Page::Filters)]),
+             ("Screens", vec![Field::Aspect, Field::Widescreen, Field::Resolution, Field::Smooth, Field::Stretch, Field::Interpolate, Field::Rotation]),
+-            ("Overlay", vec![Field::ShowFps, Field::ShowClock, Field::ShowBuilding, Field::ShowSaving]),
++            ("Overlay", vec![Field::TextSize, Field::ShowFps, Field::ShowClock, Field::ShowBuilding, Field::ShowSaving]),
+             ("", vec![Field::Usual]),
+         ],
+         Page::Device if profile.under == Under::AllGames => vec![
+@@ -533,7 +540,7 @@ fn every(page: Page, profile: &Profile, settings: &Settings) -> Vec<(&'static st
+         Page::Settings => vec![
+             ("Layout and filter", vec![Field::Layout, Field::SmallCorner, Field::SmallSize, Field::SmallSolid, Field::EditLayout, Field::Open(Page::Filters), Field::OwnScreens, Field::SetDefault]),
+             ("Screens", vec![Field::Aspect, Field::Widescreen, Field::Resolution, Field::Smooth, Field::Stretch, Field::Interpolate, Field::Rotation]),
+-            ("Overlay", vec![Field::ShowFps, Field::ShowClock, Field::ShowBuilding, Field::ShowSaving]),
++            ("Overlay", vec![Field::TextSize, Field::ShowFps, Field::ShowClock, Field::ShowBuilding, Field::ShowSaving]),
+             ("Speed", vec![Field::FrameCap, Field::Toggle(36), Field::Toggle(38), Field::Power, Field::Toggle(0), Field::Toggle(29), Field::Toggle(30), Field::FrameSkip, Field::FastForward]),
+             back,
+         ],
+@@ -718,6 +725,7 @@ fn label(field: Field, settings: &Settings, game: &GameSettings, profile: &Profi
+             .into(),
+         ),
+         Field::Interpolate => ("Frame interpolation", ON_OFF[settings.interpolation as usize].into()),
++        Field::TextSize => ("Text size", format!("{:?}", settings.text_size)),
+         Field::ShowFps => ("Show fps", if settings.show_fps { "On" } else { "Off" }.into()),
+         Field::ShowClock => ("Clock and battery", if settings.show_clock { "On" } else { "Off" }.into()),
+         Field::ShowBuilding => ("Shader popup", if settings.show_building { "On" } else { "Off" }.into()),
+@@ -1038,6 +1046,7 @@ fn change(field: Field, by: isize, settings: &mut Settings, game: &mut GameSetti
+             settings.stretched = Stretch::ALL[(at + by).rem_euclid(Stretch::ALL.len() as isize) as usize];
+         }
+         Field::Interpolate => settings.interpolation = !settings.interpolation,
++        Field::TextSize => settings.text_size = step(&[TextSize::Normal, TextSize::Large], settings.text_size, by),
+         Field::ShowFps => settings.show_fps = !settings.show_fps,
+         Field::ShowClock => settings.show_clock = !settings.show_clock,
+         Field::ShowBuilding => settings.show_building = !settings.show_building,
+@@ -1127,6 +1136,7 @@ fn change(field: Field, by: isize, settings: &mut Settings, game: &mut GameSetti
+             (settings.default_screens, settings.screens) = (None, usual.default_screens());
+             (settings.aspect, settings.widescreen, settings.resolution, settings.smooth) = (usual.aspect, usual.widescreen, usual.resolution, usual.smooth);
+             (settings.stretched, settings.interpolation, settings.rotation) = (usual.stretched, usual.interpolation, usual.rotation);
++            settings.text_size = usual.text_size;
+             (settings.show_fps, settings.show_clock, settings.show_building, settings.show_saving) = (usual.show_fps, usual.show_clock, usual.show_building, usual.show_saving);
+         }
+         Field::Usual => {
+@@ -1160,6 +1170,7 @@ fn help(field: Field, profile: &Profile) -> &str {
+         Field::Widescreen => "More 3D at the sides, or above and below on 4:3, the HUD stretched. Auto: on for wide screens. From next start.",
+         Field::Stretch => "On two displays, stretches each screen to fill its display.",
+         Field::Interpolate => "Adds in-between frames. Under a cap of 60, fills up to 60.",
++        Field::TextSize => "How large the text in the menus is.",
+         Field::ShowFps => "Shows fps and temperatures.",
+         Field::ShowClock => "Shows battery and time in the bottom left.",
+         Field::ShowBuilding => "Shows a notice while shaders build.",
+@@ -1908,7 +1919,7 @@ impl Menu {
              return self.draw_page(canvas, settings, game, profile, title);
          }
          canvas.fill([0.0, 0.0, 640.0, 480.0], rgba([0, 0, 0], 150));
 -        let (x0, y0, x1, y1) = (120.0, 16.0, 520.0, 464.0);
-+        let (x0, y0, x1, y1) = if large_text() { (40.0, 6.0, 600.0, 474.0) } else { (120.0, 16.0, 520.0, 464.0) };
++        let (x0, y0, x1, y1) = if canvas.large() { (40.0, 6.0, 600.0, 474.0) } else { (120.0, 16.0, 520.0, 464.0) };
          canvas.fill([x0, y0, x1, y1], rgba(PANEL, 255));
          canvas.fill([x0 + 2.0, y0 + 2.0, x1 - 2.0, y0 + 30.0], rgba(HEADER, 255));
          canvas.outline([x0, y0, x1, y1], 2.0, rgba(EDGE, 255));
-@@ -1928,8 +1934,8 @@ impl Menu {
+@@ -1928,8 +1939,9 @@ impl Menu {
          }
  
          // two lines of help above the footer
 -        let help_top = y1 - 66.0;
 -        self.draw_rows(canvas, [x0, y0 + 41.0, x1, help_top - 4.0], [y1 - 21.0, ROW, ROW], settings, game, profile);
-+        let help_top = y1 - 34.0 - 2.0 * line_height();
-+        self.draw_rows(canvas, [x0, y0 + 41.0, x1, help_top - 4.0], [y1 - 21.0, row_height(), row_height()], settings, game, profile);
++        let help_top = y1 - 34.0 - 2.0 * line_height(canvas);
++        let row = row_height(canvas);
++        self.draw_rows(canvas, [x0, y0 + 41.0, x1, help_top - 4.0], [y1 - 21.0, row, row], settings, game, profile);
          canvas.fill([x0 + 10.0, help_top, x1 - 10.0, help_top + 1.0], rgba([32, 48, 72], 255));
          self.draw_help(canvas, [x0 + 14.0, help_top + 6.0, x1 - 14.0], settings, game, profile);
          canvas.fill([x0 + 10.0, y1 - 27.0, x1 - 10.0, y1 - 26.0], rgba([32, 48, 72], 255));
-@@ -1968,7 +1974,7 @@ impl Menu {
+@@ -1968,7 +1980,7 @@ impl Menu {
      /// for more are and how tall a field's row and a heading's.
      fn draw_rows(&self, canvas: &mut Canvas, [x0, top, x1, bottom]: [f32; 4], [more_at, tall, head]: [f32; 3], settings: &Settings, game: &GameSettings, profile: &Profile) {
          // the text in its row, and the lit part of it
 -        let (inset, lit) = if tall > ROW { (7.0, [0.0, tall - 2.0]) } else { (0.0, [2.0, 2.0 + tall]) };
-+        let (inset, lit) = if tall >= TALL { (7.0, [0.0, tall - 2.0]) } else { ((tall - 19.0) / 2.0, if large_text() { [0.0, tall] } else { [2.0, 2.0 + tall] }) };
++        let (inset, lit) = if tall >= TALL { (7.0, [0.0, tall - 2.0]) } else { ((tall - 19.0) / 2.0, if canvas.large() { [0.0, tall] } else { [2.0, 2.0 + tall] }) };
          // from the top of the list, scrolled to keep the selected field in view
          let mut rows = Vec::new();
          let (mut y, mut index, mut selected) = (0.0, 0, 0.0);
-@@ -1998,7 +2004,7 @@ impl Menu {
+@@ -1998,7 +2010,7 @@ impl Menu {
              (false, true) => "↓",
              (false, false) => "",
          };
@@ -2848,7 +2965,7 @@ index 161ed85..c70a26a 100644
          for (y, field, text) in rows {
              let y = y - scroll;
              if y < 0.0 || y + if field.is_some() { tall } else { head } > height {
-@@ -2046,7 +2052,7 @@ impl Menu {
+@@ -2046,7 +2058,7 @@ impl Menu {
                  let color = match (selected, dim) {
                      (true, _) => TEXT,
                      (false, true) => DIM,
@@ -2857,17 +2974,124 @@ index 161ed85..c70a26a 100644
                      (false, false) => ACCENT,
                  };
                  // a player's connection, three bars at the right
-@@ -2081,7 +2087,7 @@ impl Menu {
+@@ -2081,7 +2093,7 @@ impl Menu {
              };
              let lines = wrap(canvas, SMALL, &text, right - left);
              for (line, text) in lines.iter().take(2).enumerate() {
 -                canvas.text(SMALL, text, left, top + line as f32 * 16.0, rgba(color, 255), false);
-+                canvas.text(SMALL, text, left, top + line as f32 * line_height(), rgba(color, 255), false);
++                canvas.text(SMALL, text, left, top + line as f32 * line_height(canvas), rgba(color, 255), false);
              }
          }
      }
+@@ -2380,8 +2392,9 @@ pub mod tests {
+     #[test]
+     fn the_help_fits_its_two_lines() {
+         let font = Font::load();
+-        let canvas = Canvas::new(&font, (640, 480));
+-        for (under, wide) in [(Under::Game, 400.0 - 28.0), (Under::AllGames, 600.0), (Under::OneGame, 600.0)] {
++        // the menu over a game is wider with large text
++        for (size, under, wide) in [(TextSize::Normal, 400.0 - 28.0), (TextSize::Large, 560.0 - 28.0)].into_iter().flat_map(|(size, game)| [(size, Under::Game, game), (size, Under::AllGames, 600.0), (size, Under::OneGame, 600.0)]) {
++            let canvas = Canvas::new(&font, (640, 480)).sized(size);
+             let profile = Profile { under, ..Profile::default() };
+             let long: Vec<String> = everywhere(&profile)
+                 .into_iter()
+@@ -2390,10 +2403,26 @@ pub mod tests {
+                     (lines.is_empty() || lines.len() > 2).then(|| format!("{field:?}: {lines:?}"))
+                 })
+                 .collect();
+-            assert!(long.is_empty(), "{under:?} {long:#?}");
++            assert!(long.is_empty(), "{size:?} {under:?} {long:#?}");
+         }
+     }
+ 
++    /// large text is larger, in the menu it was set in, and stays set.
++    #[test]
++    fn the_text_size_is_a_setting() {
++        let (mut settings, mut game, profile) = (Settings { text_size: TextSize::Normal, ..Settings::default() }, GameSettings::default(), Profile::default());
++        let font = Font::load();
++        let wide = |settings: &Settings| Canvas::new(&font, (640, 480)).sized(settings.text_size).measure(BIG, "Resolution");
++        let normal = wide(&settings);
++        change(Field::TextSize, 1, &mut settings, &mut game, &profile);
++        assert_eq!(settings.text_size, TextSize::Large);
++        assert!(wide(&settings) > normal * 1.15);
++        let kept: Settings = toml::from_str(&toml::to_string(&settings).unwrap()).unwrap();
++        assert_eq!(kept.text_size, TextSize::Large);
++        change(Field::TextSize, 1, &mut settings, &mut game, &profile);
++        assert_eq!((settings.text_size, wide(&settings)), (TextSize::Normal, normal));
++    }
++
+     /// every toggle is on a page, once: one added to TOGGLES needs a place
+     /// in a section.
+     #[test]
+@@ -2410,7 +2439,7 @@ pub mod tests {
+     fn every_setting_has_its_place() {
+         let fields = everywhere(&Profile::default());
+         let settings = [
+-            Field::Layout, Field::Aspect, Field::Widescreen, Field::Resolution, Field::Smooth, Field::OwnScreens, Field::SetDefault, Field::SmallCorner, Field::SmallSize, Field::SmallSolid, Field::EditLayout, Field::Stretch, Field::Interpolate, Field::ShowFps, Field::ShowClock, Field::ShowBuilding, Field::ShowSaving, Field::Rotation,
++            Field::Layout, Field::Aspect, Field::Widescreen, Field::Resolution, Field::Smooth, Field::OwnScreens, Field::SetDefault, Field::SmallCorner, Field::SmallSize, Field::SmallSolid, Field::EditLayout, Field::Stretch, Field::Interpolate, Field::TextSize, Field::ShowFps, Field::ShowClock, Field::ShowBuilding, Field::ShowSaving, Field::Rotation,
+             Field::FrameCap, Field::FastForward, Field::Power, Field::FrameSkip, Field::TouchSpeed, Field::Cursor, Field::Buttons, Field::LeftStick, Field::Dpad, Field::RightStick, Field::ReverseTiltX, Field::ReverseTiltY,
+             Field::TouchControls, Field::TouchSolid, Field::EditControls, Field::SaveReport, Field::Language, Field::Region, Field::Name, Field::PlayCoins, Field::Wireless, Field::WirelessStatus, Field::Port, Field::AddPeer, Field::Identity, Field::Room, Field::Amiibo, Field::Renderer, Field::GpuDriver, Field::GlDriver, Field::ImportDriver, Field::Resume, Field::StateSlot, Field::SaveState, Field::LoadState, Field::Reset, Field::Quit, Field::Restart, Field::Compatible, Field::Defaults, Field::Unmap,
+         ];
+diff --git a/frontend/src/settings.rs b/frontend/src/settings.rs
+index 9a7fc4a..4bed808 100644
+--- a/frontend/src/settings.rs
++++ b/frontend/src/settings.rs
+@@ -166,6 +166,14 @@ pub enum Power {
+     Performance,
+ }
+ 
++/// Large for a small panel, as the handhelds' of 3.5 inches and less. Until
++/// it is set, a launcher asks for Large with ZAKURO_LARGE_TEXT=1.
++#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
++pub enum TextSize {
++    Normal,
++    Large,
++}
++
+ #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+ pub enum Speed {
+     Slow,
+@@ -329,6 +337,8 @@ pub struct Settings {
+     /// the frame cap.
+     #[serde(skip_serializing)]
+     pub interpolate_to: u32,
++    /// the menu's and the app's text.
++    pub text_size: TextSize,
+     pub show_fps: bool,
+     /// the battery and the time under the screens.
+     pub show_clock: bool,
+@@ -438,6 +448,7 @@ impl Default for Settings {
+             resolution: if strong() { 2.0 } else { 1.0 },
+             interpolation: false,
+             interpolate_to: 0,
++            text_size: if std::env::var_os("ZAKURO_LARGE_TEXT").is_some_and(|value| value != "0") { TextSize::Large } else { TextSize::Normal },
+             show_fps: false,
+             show_clock: true,
+             show_building: true,
+diff --git a/frontend/src/touch.rs b/frontend/src/touch.rs
+index 192826c..8e40424 100644
+--- a/frontend/src/touch.rs
++++ b/frontend/src/touch.rs
+@@ -294,7 +294,7 @@ impl Controls {
+                 let scale = placed.size.clamp(*SIZES.start(), *SIZES.end()) * u;
+                 parts(&placed.control).iter().map(move |&(kind, dx, dy, radius)| {
+                     let (radius, tall) = match kind {
+-                        Kind::Flat(_, name) => (((font.faces[SMALL].width(name) / 2.0 / u + 0.3).max(0.8)) * scale, 0.42 * scale),
++                        Kind::Flat(_, name) => (((font.width(SMALL, name) / 2.0 / u + 0.3).max(0.8)) * scale, 0.42 * scale),
+                         _ => (radius * scale, radius * scale),
+                     };
+                     Control { kind, of, at: [placed.x * w + dx * scale, placed.y * h + dy * scale], radius, tall }
+@@ -474,7 +474,7 @@ impl Controls {
+         let (w, h, u) = (size.0 as f32, size.1 as f32, unit(size));
+         let mut rows: Vec<(f32, Vec<Tool>)> = vec![(0.0, Vec::new())];
+         for name in names {
+-            let wide = font.faces[BIG].width(name) + 1.2 * u;
++            let wide = font.width(BIG, name) + 1.2 * u;
+             if rows.last().is_some_and(|(used, row)| !row.is_empty() && used + wide > w * 0.9) {
+                 rows.push((0.0, Vec::new()));
+             }
 diff --git a/tools/bake_font.py b/tools/bake_font.py
-index b680384..c0b298e 100755
+index b680384..c50a21b 100755
 --- a/tools/bake_font.py
 +++ b/tools/bake_font.py
 @@ -2,6 +2,10 @@
@@ -2876,7 +3100,7 @@ index b680384..c0b298e 100755
      tools/bake_font.py MPLUSRounded1c-Medium.ttf assets/fonts/menu.font
 +    tools/bake_font.py MPLUSRounded1c-Medium.ttf assets/fonts/menu-large.font 30 26 38 32
 +
-+The second one is for ZAKURO_LARGE_TEXT, the sizes in half pixels: the first
++The second one is for the large text size, the sizes in half pixels: the first
 +file's, then larger ones for the menu and the app.
  
  M PLUS Rounded 1c comes from https://github.com/google/fonts (ofl/mplusrounded1c).

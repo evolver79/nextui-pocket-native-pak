@@ -42,15 +42,19 @@ powered off; later the pak's safety stop closed the game first.
 - The watcher stops a game under 64 MB, back to the app. It did so twice on the Brick, at 49 and 54 MB, and the device stayed up
 - The same fix for the engine's own `engine/run` is in our fork, evolver79/pocket-native, branch `powervr-recompile`. Owner's decision 2026-12-30:
   no pull request yet, as more fixes may come with it
+- Compared on the Brick 2026-12-30, the engine's own `engine/run` with and without that fix, same button presses into World 1-1, one run each:
+  without it the driver went from 60 to 388 MB in some 20 s and the test stopped at 299 MB free; with it the driver stayed at 53 to 61 MB
+  and 654 MB or more was free for the whole 157 s, about a minute of it after the level was opened. No level played to its end
 - On a title screen without the fix the thread takes a whole core but memory stays (600 MB free or more). On 2026-12-28 it ran out in a level
 
 ## Larger menu text (engine patch, not in upstream or in the pak)
 The engine draws its menus at 640x480 with small bitmap text and stretches that to the Brick's 1024x768. No setting changes it.
-`patches/large-text.patch` (for Pocket Native 0.7.5, d16a3f8) adds a larger, sharper font, on only with `ZAKURO_LARGE_TEXT=1`.
+`patches/large-text.patch` (for Pocket Native 0.7.5, d16a3f8; our fork's branch `text-size`) adds a larger, sharper font and a setting for it:
+Settings, Overlay, Text size, Normal or Large. Until a player picks one, `ZAKURO_LARGE_TEXT=1` makes it Large.
 The pak sets that on both platforms; the official engine ignores it. The keyboard and touch screens keep the small text.
-- the engine's frontend tests pass with it on and off
+- the engine's frontend tests pass, and it builds for the handhelds. The setting itself has not run on a device yet
 - seen on a Brick: the Add games screen. The other screens only as pictures drawn on a PC, not in a game
-- a patched engine is on the owner's Brick and RG35XXH only. Not offered upstream yet
+- the owner's Brick and RG35XXH have the patched engine from before the setting. Not offered upstream yet
 
 ## Unknown until tested on a device
 - [ ] Brick: a longer session, other games, sound by ear, the volume buttons
