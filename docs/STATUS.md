@@ -67,8 +67,9 @@ The engine's `--shaders`, as when a game is added, from an empty cache in a test
   of them there already from the first game, with `powervr.ini` in its folder. The owner then
   started level 1: full speed at 30 fps, which is also the engine's default cap there, 642 MB or more free, no busy driver thread. Three shaders not in the list were compiled in the
   first 15 s, two of them 1.8 s each; the longest frame was 73 ms
-- Super Mario 3D Land (Europe) was added there the same day: 1092 shaders in 98.6 s. Its title runs at full speed at the cap of 30, 674 MB free; no level
-  measured yet
+- Super Mario 3D Land (Europe) was added there the same day: 1092 shaders in 98.6 s. Its title runs at full speed at the cap of 30, 674 MB free.
+  About half a minute of World 1-1 with the cap at 60: full speed, no frame skipped, GPU some 30 % busy, 649 MB free, 57 degrees, longest frame 22 ms in the level.
+  The game itself makes 30 pictures a second at either cap (150 top pictures of 300 frames); the fps on screen counts what the engine puts up, so it says 60
 - The pak's watcher writes `powervr.ini` for a new game about a second after its folder is there. Whether that is before its shaders start: not seen yet
 
 ## Slow frames on the Brick (2026-12-30)
