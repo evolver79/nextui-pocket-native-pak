@@ -45,10 +45,10 @@ powered off; later the pak's safety stop closed the game first.
 ## Larger menu text (engine patch, not in upstream or in the pak)
 The engine draws its menus at 640x480 with small bitmap text and stretches that to the Brick's 1024x768. No setting changes it.
 `patches/large-text.patch` (for Pocket Native 0.7.5, d16a3f8) adds a larger, sharper font, on only with `ZAKURO_LARGE_TEXT=1`.
-The pak sets that on `tg5040`; the official engine ignores it. The keyboard and touch screens keep the small text.
+The pak sets that on both platforms; the official engine ignores it. The keyboard and touch screens keep the small text.
 - the engine's frontend tests pass with it on and off
 - seen on a Brick: the Add games screen. The other screens only as pictures drawn on a PC, not in a game
-- a patched engine is on the owner's Brick only. Not offered upstream yet
+- a patched engine is on the owner's Brick and RG35XXH only. Not offered upstream yet
 
 ## Unknown until tested on a device
 - [ ] Brick: a longer session, other games, sound by ear, the volume buttons

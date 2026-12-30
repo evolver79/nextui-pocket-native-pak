@@ -261,13 +261,13 @@ used="$(command -v bash)"
 echo "bash: $(readlink -f "$used" 2>/dev/null || echo "$used"), $(bash -c 'echo "$BASH_VERSION"')"
 
 first_settings
+# larger menu text, in engines that have it; the others ignore this
+export ZAKURO_LARGE_TEXT=1
 case "$PLATFORM" in
 	tg5040)
 		# PowerVR takes no window for the framebuffer and can fault on Mali's
 		export ZAKURO_FBDEV_NULL_WINDOW=1
 		powervr_settings
-		# larger menu text, in engines that have it; the others ignore this
-		export ZAKURO_LARGE_TEXT=1
 		# PowerVR's driver keeps much of what each shader took: keep fewer. The
 		# engine does so by itself only on Panfrost
 		export ZAKURO_LOW_RAM=1

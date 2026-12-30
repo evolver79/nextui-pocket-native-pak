@@ -29,7 +29,7 @@ card() { # <platform>
 	# the app asks for a game once (status 4 and a "next" file), then quits
 	cat > "$root/engine/pocket-native" <<EOS
 #!/bin/sh
-echo "arg=\$1 null=\$ZAKURO_FBDEV_NULL_WINDOW low=\$ZAKURO_LOW_RAM ld=\$LD_LIBRARY_PATH"
+echo "arg=\$1 null=\$ZAKURO_FBDEV_NULL_WINDOW low=\$ZAKURO_LOW_RAM large=\$ZAKURO_LARGE_TEXT ld=\$LD_LIBRARY_PATH"
 if [ "\$1" = --manage ] && [ ! -f "$sd/once" ]; then touch "$sd/once"; echo $id > next; exit 4; fi
 EOS
 	chmod +x "$root/engine/pocket-native"
@@ -45,12 +45,14 @@ ok "tg5040: driver settings already there are kept" "my own" "$root/games/mine/p
 no "and not added to" "ShaderRecompileEnable" "$root/games/mine/powervr.ini"
 ok "tg5040: the game the app picked starts" "roms/$id.3ds" "$game"
 ok "tg5040: null window for PowerVR" "null=1" "$game"
+ok "tg5040: larger text" "large=1" "$game"
 ok "tg5040: fewer shaders kept" "low=1" "$game"
 ok "tg5040: back to the app and a clean end" "ended with 0" "$log"
 
 card h700; launch h700
 ok "h700: the game the app picked starts" "roms/$id.3ds" "$game"
 [ ! -e "$root/games/$id/powervr.ini" ] && echo "ok   h700: no PowerVR settings" || { echo "FAIL h700: PowerVR settings"; failed=1; }
+ok "h700: larger text" "large=1" "$game"
 no "h700: no null window on Mali" "null=1" "$game"
 ok "h700: NextUI's EGL comes first" "ld=$links/lib:/nextui/lib" "$game"
 [ "$(readlink "$links/lib/libEGL.so.1")" = "$sd/libEGL.so" ] && echo "ok   h700: libEGL.so.1 link" || { echo "FAIL h700: libEGL.so.1 link"; failed=1; }
