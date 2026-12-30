@@ -134,10 +134,18 @@ Settings, Overlay, Text size, Normal or Large. Until a player picks one, `ZAKURO
 The pak sets that on both platforms; the official engine ignores it. The keyboard and touch screens keep the small text.
 - the engine's frontend tests pass, and it builds for the handhelds. The app starts with it on both devices; nobody has reported switching the size there yet
 - seen on a Brick: the Add games screen. The other screens only as pictures drawn on a PC, not in a game
-- the owner's Brick and RG35XXH have our fork's `handheld` build since 2026-12-30 (2b5d3eb). Not offered upstream yet
+- the owner's Brick and RG35XXH have our fork's `handheld` build since 2026-12-30 (2b5d3eb). Offered upstream as #221
+
+## Sound on h700
+The RG35XXH had none until 2026-12-30: "Rate doesn't match (requested 32728Hz, get 32000Hz)", then "playing without sound". The system's
+`/etc/asound.conf` makes the default device the hardware itself, with no rate conversion. The pak now gives the engine the same device
+with ALSA's `plug` in front, through `ALSA_CONFIG_PATH`, for h700 only and without changing the system's files.
+- confirmed by the owner on the RG35XXH, by ear: sound in New Super Mario Bros. 2, and the volume keys work. The device runs at 32000 Hz
+- not tested: Bluetooth (NextUI's own settings for it convert the rate), and USB sound (NextUI's don't, so it may still be silent)
+- the pak's log showed the warning from the first run on. Read "could not" lines also when a game ends with 0
 
 ## Unknown until tested on a device
-- [ ] Brick: a longer session, other games, sound by ear, the volume buttons
+- [ ] Brick: a longer session, other games, sound by ear (the log has no dropouts), the volume buttons
 - [ ] H700: adding and playing a game, and other models than the RG35XXH
 - [ ] shader preparation finishes without running out of memory
 - [ ] volume and brightness in a game, and whether letting go of MENU after changing brightness also opens the game menu

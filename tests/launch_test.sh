@@ -29,7 +29,7 @@ card() { # <platform>
 	# the app asks for a game once (status 4 and a "next" file), then quits
 	cat > "$root/engine/pocket-native" <<EOS
 #!/bin/sh
-echo "arg=\$1 null=\$ZAKURO_FBDEV_NULL_WINDOW low=\$ZAKURO_LOW_RAM large=\$ZAKURO_LARGE_TEXT ld=\$LD_LIBRARY_PATH"
+echo "arg=\$1 null=\$ZAKURO_FBDEV_NULL_WINDOW low=\$ZAKURO_LOW_RAM large=\$ZAKURO_LARGE_TEXT alsa=\$ALSA_CONFIG_PATH ld=\$LD_LIBRARY_PATH"
 if [ "\$1" = --manage ] && [ ! -f "$sd/once" ]; then touch "$sd/once"; echo $id > next; exit 4; fi
 EOS
 	chmod +x "$root/engine/pocket-native"
@@ -59,6 +59,17 @@ ok "h700: NextUI's EGL comes first" "ld=$links/lib:/nextui/lib" "$game"
 [ "$(readlink "$links/lib/libEGL.so.1")" = "$sd/libEGL.so" ] && echo "ok   h700: libEGL.so.1 link" || { echo "FAIL h700: libEGL.so.1 link"; failed=1; }
 
 ok "h700: a first start draws at 0.75" "resolution = 0.75" "$root/config/settings.toml"
+printf 'pcm.!default {\n\ttype hw\n}\n' > "$work/asound.conf"; touch "$work/alsa-base.conf"
+sound() { launch "$1" ASOUND_CONF="$work/asound.conf" ALSA_BASE="$work/alsa-base.conf"; }
+card h700; sound h700
+ok "h700: the sound's rate is converted" "alsa=$links/alsa.conf" "$game"
+ok "h700: on top of the system's own sound settings" "<$work/alsa-base.conf>" "$links/alsa.conf"
+ok "h700: with the system's device kept" "pcm.pocket_native {" "$links/asound.conf"
+ok "h700: and used" 'slave.pcm "pocket_native"' "$links/asound.conf"
+card tg5040; sound tg5040
+no "tg5040: sound is left as it is" "alsa=$links" "$game"
+card h700; launch h700 ASOUND_CONF="$work/none"
+no "h700: without sound settings it is left alone" "alsa=$links" "$game"
 echo "resolution = 2.0" > "$root/config/settings.toml"; launch h700
 [ "$(cat "$root/config/settings.toml")" = "resolution = 2.0" ] && echo "ok   settings already there are kept" || { echo "FAIL settings changed"; failed=1; }
 card h700; mkdir -p "$sd/pocket-native/games" "$sd/pocket-native/config"; echo "resolution = 1.5" > "$sd/pocket-native/config/settings.toml"

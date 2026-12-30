@@ -149,6 +149,23 @@ first_settings() {
 	echo 'resolution = 0.75' 2>/dev/null > "$file" && echo "first settings: resolution 0.75"
 }
 
+# h700: the default sound device there is the hardware itself, which doesn't
+# play at the 3DS's 32728 Hz, so the engine went without sound. The same device,
+# with its rate converted, for the engine only. A Bluetooth or USB device NextUI
+# has set up comes last, and so before this
+sound_settings() {
+	base="${ALSA_BASE:-/usr/share/alsa/alsa.conf}" system="${ASOUND_CONF:-/etc/asound.conf}"
+	[ -f "$base" ] || return 0
+	grep -q '^pcm\.!default' "$system" 2>/dev/null || return 0
+	{
+		sed 's/^pcm\.!default/pcm.pocket_native/' "$system"
+		printf '\npcm.!default {\n\ttype plug\n\tslave.pcm "pocket_native"\n}\n'
+	} > "$TMP/asound.conf"
+	printf '<%s>\n@hooks.1 {\n\tfunc load\n\tfiles [ "%s" "~/.asoundrc" ]\n\terrors false\n}\n' "$base" "$TMP/asound.conf" > "$TMP/alsa.conf"
+	export ALSA_CONFIG_PATH="$TMP/alsa.conf"
+	echo "sound: rate converted"
+}
+
 # the game, or the app's shader building, but not the app itself, which
 # engine/run goes back to
 stop_game() {
@@ -273,6 +290,7 @@ case "$PLATFORM" in
 		;;
 	h700)
 		first_settings
+		sound_settings
 		# the same EGL and GLES libraries NextUI's own SDL uses, under the
 		# names Pocket Native looks for first
 		[ -e "$SDL_VIDEO_EGL_DRIVER" ] && ln -sf "$SDL_VIDEO_EGL_DRIVER" "$TMP/lib/libEGL.so.1"
