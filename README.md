@@ -24,6 +24,7 @@ To update Pocket Native, unzip its new release over the old one. Your games, sav
 - Opens Pocket Native from NextUI with what it needs there: a bash that runs its scripts and the handheld's own graphics driver.
 - TrimUI: turns off the driver's shader recompiling in the background, which filled a Brick's memory within a minute or two and closed the game.
 - H700: starts at 0.75x resolution, until you choose another in Settings. TrimUI starts at 1x.
+- H700: converts the sound's rate, as the RG35XXH's sound device doesn't take the 3DS's own and games were silent.
 - Puts the processor's speed back when you quit, and keeps a log.
 
 Games start at a cap of 30 fps. Some, like New Super Mario Bros. 2, run at 60 when you raise the cap in the game's menu.
