@@ -2,7 +2,7 @@
 
 Opens [Pocket Native](https://github.com/whovian64/pocket-native), which plays recompiled 3DS games, from NextUI's Tools menu. For the TrimUI Brick and Smart Pro (`tg5040`) and Anbernic RGxx H700 handhelds (`h700`).
 
-**Alpha.** The app opens and closes cleanly on a TrimUI Brick. Playing a game, the Smart Pro and the H700 handhelds are not tested yet.
+**Early.** New Super Mario Bros. 2, Super Mario 3D Land and Zoo Keeper 3D have been played on a TrimUI Brick, and New Super Mario Bros. 2 on an Anbernic RG35XXH, a level or so each. The Smart Pro and the other H700 handhelds are not tested yet. Which games work is up to Pocket Native, see [its list](https://github.com/whovian64/pocket-native/blob/master/docs/compatibility.md).
 
 Unofficial, and not affiliated with Pocket Native or NextUI. Contains no games and no Pocket Native.
 
@@ -16,6 +16,17 @@ Unofficial, and not affiliated with Pocket Native or NextUI. Contains no games a
 1. Download `pocket-native-handheld-<version>-aarch64.zip` from [Pocket Native's releases](https://github.com/whovian64/pocket-native/releases) and unzip it to the root of the SD card.
 2. Unzip `Pocket.Native.pak.zip` into `Tools/tg5040/Pocket Native.pak/` (TrimUI) or `Tools/h700/Pocket Native.pak/` (Anbernic H700).
 3. Put games you dumped from your own console (`.3ds`, `.cci` or `.cia`, with `aes_keys.txt` if they are encrypted) in the root of the card, not in a folder.
+
+To update Pocket Native, unzip its new release over the old one. Your games, saves and settings stay.
+
+## What the pak does
+
+- Opens Pocket Native from NextUI with what it needs there: a bash that runs its scripts and the handheld's own graphics driver.
+- TrimUI: turns off the driver's shader recompiling in the background, which filled a Brick's memory within a minute or two and closed the game.
+- H700: starts at 0.75x resolution, until you choose another in Settings. TrimUI starts at 1x.
+- Puts the processor's speed back when you quit, and keeps a log.
+
+Games start at a cap of 30 fps. Some, like New Super Mario Bros. 2, run at 60 when you raise the cap in the game's menu.
 
 ## Controls
 

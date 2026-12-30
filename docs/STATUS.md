@@ -152,5 +152,8 @@ The pak sets that on both platforms; the official engine ignores it. The keyboar
 4. **M4, released:** README with screenshots, CI release on tag, Pak Store submission, a note upstream so NextUI gets on their list.
 
 ## Decisions for the owner
-- ask upstream before calling it official, or before bundling or downloading their engine
-- offer the larger-text patch upstream, or leave it as a private patch
+- decided 2026-12-30: the pak points to Pocket Native's own releases. Our fork's build was to be an optional download
+- that download waits: the logo is built into the engine's menus, and its LICENSE lets a fork ship it only with whovian's written approval, else with
+  a logo of its own. The engine as a whole is GPL-3.0-or-later (its multiplayer code is), so a build also needs its source and credits beside it
+- ask upstream before calling it official
+- open: offer `powervr-recompile` and `text-size` upstream as two pull requests. Merged, no build of our own is needed
