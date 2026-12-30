@@ -21,4 +21,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: docker run --rm -v "$PWD:/src:ro" alpine sh -c 'apk add -q bash curl zip shellcheck && cp -R /src /w && cd /w && sh scripts/check.sh'
+      - run: docker run --rm -v "$PWD:/src:ro" alpine sh -c 'apk add -q bash curl python3 shellcheck && cp -R /src /w && cd /w && sh scripts/check.sh'
