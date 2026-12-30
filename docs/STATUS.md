@@ -17,6 +17,11 @@
 ## Verified on an Anbernic RG35XXH (2026-12-30, over SSH)
 - the app opens from NextUI with the official engine, picture right way up, Mali's driver from `/usr/lib`, the pad recognised
 - the pak's old bash did not run there (no `libncurses.so.5`); the static one does
+- New Super Mario Bros. 2 (Europe) was added on the device: 1946 shaders in 41 s
+
+## Starting resolution
+The pak writes `resolution = 0.75` as Pocket Native's first settings, on both platforms; the engine's default is 1.0. Only when there is
+no `config/settings.toml`, so what a player picks in Settings stays. Tested with the stand-in engine only.
 
 ## Solved for one game: a Brick ran out of memory (2026-12-28)
 New Super Mario Bros. 2 took all memory within a minute or two, at 30 and at 60 fps. Once the whole device hung until it was

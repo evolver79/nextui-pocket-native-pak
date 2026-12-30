@@ -138,6 +138,17 @@ powervr_settings() {
 	done
 }
 
+# these GPUs do better below the 3DS's own resolution, the engine's default. Only
+# until the app has saved settings: from then on it is the player's. The engine
+# fills in the rest. Not when it has settings from before 0.7.0 to move here,
+# as it leaves those where they are once there is a file
+first_settings() {
+	file="$ROOT/config/settings.toml"
+	[ ! -e "$file" ] && [ ! -d "$ROOT/pocket-native" ] && [ ! -d "$SDCARD_PATH/pocket-native" ] || return 0
+	mkdir -p "$ROOT/config" 2>/dev/null
+	echo 'resolution = 0.75' 2>/dev/null > "$file" && echo "first settings: resolution 0.75"
+}
+
 # the game, or the app's shader building, but not the app itself, which
 # engine/run goes back to
 stop_game() {
@@ -249,6 +260,7 @@ fi
 used="$(command -v bash)"
 echo "bash: $(readlink -f "$used" 2>/dev/null || echo "$used"), $(bash -c 'echo "$BASH_VERSION"')"
 
+first_settings
 case "$PLATFORM" in
 	tg5040)
 		# PowerVR takes no window for the framebuffer and can fault on Mali's
