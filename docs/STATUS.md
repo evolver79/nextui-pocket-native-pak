@@ -104,6 +104,19 @@ own count, averaged. Only the start of each level, Mario running back and forth 
   where it can't match the motion (`engine/gpu/src/raster/gles/between.rs`)
 - the game's speed stayed at 100 % in every counted part, at least 563 MB was free, 60 to 64 degrees. Saving a state took free memory down to 449 MB
 
+### Two more driver settings: no gain (2026-12-30)
+From the same kind of saved state, 28 s a run at 2.0, 3D Land with interpolation; two runs each of the default and the larger buffer, one without merging:
+
+| `powervr.ini` | 3D Land drawn of 300 | GPU | New Super Mario Bros. 2 drawn of 300 | GPU |
+|---|---|---|---|---|
+| as the pak writes it | 278, 280 | 64 % | 297, 296 | 65 to 66 % |
+| and `ParamBufferSize=16777216` | 280, 279 | 64 % | 296, 297 | 66 % |
+| and `EnableMergeRender=0` | 277 | 64 % | 296 | 65 % |
+
+- `ParamBufferSize` is 2 MB by default and grows to 36 MB at most (read from the driver's code). At 16 MB the driver held 14 MB more, so it was used
+- `EnableMergeRender` is a mask, all on by default (same source). Whether the driver took the 0 was not checked otherwise
+- so the pak writes neither
+
 ## Larger menu text (engine patch, not in upstream or in the pak)
 The engine draws its menus at 640x480 with small bitmap text and stretches that to the Brick's 1024x768. No setting changes it.
 `patches/large-text.patch` (for Pocket Native 0.7.5, d16a3f8; our fork's branch `text-size`) adds a larger, sharper font and a setting for it:
