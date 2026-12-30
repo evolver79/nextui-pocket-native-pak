@@ -1,12 +1,13 @@
 {
   "name": "Pocket Native",
-  "version": "v0.1.0",
+  "version": "v0.1.1",
   "type": "TOOL",
   "description": "Opens Pocket Native, which plays recompiled 3DS games you dumped yourself, on the TrimUI Brick, Smart Pro (tg5040) and Anbernic RGxx H700 handhelds (h700). Pocket Native is installed separately. Unofficial: not affiliated with Pocket Native.",
   "author": "evolver79",
   "repo_url": "https://github.com/evolver79/nextui-pocket-native-pak",
   "release_filename": "Pocket.Native.pak.zip",
   "changelog": {
+    "v0.1.1": "Says on the screen what to download when Pocket Native isn't on the SD card, instead of closing at once.",
     "v0.1.0": "First version. Opens Pocket Native from Tools on the TrimUI Brick, Smart Pro and Anbernic H700 handhelds, to add and play your own 3DS games. Pocket Native is downloaded separately. Keeps the Brick from running out of memory, and gives the RG35XX H sound."
   },
   "platforms": [
