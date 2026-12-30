@@ -156,4 +156,4 @@ The pak sets that on both platforms; the official engine ignores it. The keyboar
 - that download waits: the logo is built into the engine's menus, and its LICENSE lets a fork ship it only with whovian's written approval, else with
   a logo of its own. The engine as a whole is GPL-3.0-or-later (its multiplayer code is), so a build also needs its source and credits beside it
 - ask upstream before calling it official
-- the PowerVR fix is offered upstream as #220; `text-size` may follow once that is answered. With both merged, no build of our own is needed
+- the PowerVR fix is offered upstream as #220 and the text size setting as #221. With both merged, no build of our own is needed
