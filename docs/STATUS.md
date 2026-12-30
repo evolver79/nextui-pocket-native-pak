@@ -78,7 +78,29 @@ The engine's `--shaders`, as when a game is added, from an empty cache in a test
 World 1-1 at 0.75 and a cap of 60, one run with `ZAKURO_SLOW_FRAMES=17`; the game's speed stayed at 100 %:
 - the large dips (257 to 279 shown of 300 in 5 s) are around loading and changes of scene: the engine rendered 297 to 300, the game made fewer pictures
 - in the level 292 to 298 of 300 were drawn, most slow frames 17 to 24 ms, the drawing thread waiting on the GPU some 40 % of the time. There
-  the game draws more passes (1480 transfers in 5 s against 900). So the GPU is the limit there, and 1.0 would likely be worse; not tried
+  the game draws more passes (1480 transfers in 5 s against 900). Taken then as the GPU being the limit; the runs below say otherwise
+
+## Resolution and interpolation on the Brick (2026-12-30)
+Our fork's `handheld` build, from copies in a test folder, keys played by the engine itself (`ZAKURO_KEYS`), every run of a game from the same
+saved state in World 1-1 (`ZAKURO_STATE_LOAD_AT`). About 30 s a run, the last 15 to 25 s counted, cap 60 unless noted. GPU load is the driver's
+own count, averaged. Only the start of each level, Mario running back and forth and jumping; nobody watched or listened.
+
+| Game | Setting | Runs | Drawn of 300 | Shown of 300 | GPU | Longest frame |
+|---|---|---|---|---|---|---|
+| New Super Mario Bros. 2 | 0.75 | 2 | 300 | 300 | 36 % | 26 ms |
+| | 1.0 | 2 | 300 | 300 | 40 % | 24 ms |
+| | 2.0 | 2 | 290, 292 | 290, 292 | 63 to 64 % | 30 ms |
+| | 1.0, interpolation, cap 30 | 1 | 300 | 300, 150 of them the game's | 48 % | 19 ms |
+| Super Mario 3D Land | 1.0 | 2 | 300 | 177, 150 of them top pictures | 33 % | 19 ms |
+| | 2.0 | 2 | 300 | 177, 150 of them top pictures | 65 to 66 % | 23 ms |
+| | 1.0, interpolation, cap 30 or 60 | 1 each | 300 | 300 | 58 to 59 % | 19 ms |
+| | 2.0, interpolation | 1 | 278 | 183 | 64 % | 38 ms |
+
+- 1.0 costs New Super Mario Bros. 2 no frames against 0.75 there. The pak still starts at 0.75
+- 2.0 is clearly sharper in 3D Land, in screenshots, and keeps full speed; with interpolation as well it skips frames
+- interpolation leaves double outlines on what moves: seen in 3 of 9 screenshots, on Mario, a sign and coins. The engine blends the two pictures
+  where it can't match the motion (`engine/gpu/src/raster/gles/between.rs`)
+- the game's speed stayed at 100 % in every counted part, at least 563 MB was free, 60 to 64 degrees. Saving a state took free memory down to 449 MB
 
 ## Larger menu text (engine patch, not in upstream or in the pak)
 The engine draws its menus at 640x480 with small bitmap text and stretches that to the Brick's 1024x768. No setting changes it.
