@@ -42,8 +42,8 @@ powered off; later the pak's safety stop closed the game first.
 - the start of World 1-1 at 60 fps: 299 or 300 of 300 frames drawn every 5 s, 665 MB free; 275 to 291 shown at times, cause not known.
   The 51 fps seen once on 2026-12-28 did not come back
 - The watcher stops a game under 64 MB, back to the app. It did so twice on the Brick, at 49 and 54 MB, and the device stayed up
-- The same fix for the engine's own `engine/run` is in our fork, evolver79/pocket-native, branch `powervr-recompile`. Owner's decision 2026-12-30:
-  no pull request yet, as more fixes may come with it
+- The same fix for the engine's own `engine/run` is in our fork, evolver79/pocket-native, branch `powervr-recompile`. Offered upstream 2026-12-30:
+  https://github.com/whovian64/pocket-native/pull/220 (branch `powervr-driver`, the same content in one commit)
 - Compared on the Brick 2026-12-30, the engine's own `engine/run` with and without that fix, same button presses into World 1-1, one run each:
   without it the driver went from 60 to 388 MB in some 20 s and the test stopped at 299 MB free; with it the driver stayed at 53 to 61 MB
   and 654 MB or more was free for the whole 157 s, about a minute of it after the level was opened. No level played to its end
@@ -156,4 +156,4 @@ The pak sets that on both platforms; the official engine ignores it. The keyboar
 - that download waits: the logo is built into the engine's menus, and its LICENSE lets a fork ship it only with whovian's written approval, else with
   a logo of its own. The engine as a whole is GPL-3.0-or-later (its multiplayer code is), so a build also needs its source and credits beside it
 - ask upstream before calling it official
-- open: offer `powervr-recompile` and `text-size` upstream as two pull requests. Merged, no build of our own is needed
+- the PowerVR fix is offered upstream as #220; `text-size` may follow once that is answered. With both merged, no build of our own is needed
